@@ -1179,7 +1179,7 @@
   /** Формирует чистый JSON-снимок для агента (MCP evaluate_script / копирование). */
   function построитьЭкспорт() {
     return {
-      version: '0.1.0',
+      version: '0.2.0',
       url: location.href,
       title: document.title,
       viewport: {
