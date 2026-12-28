@@ -211,5 +211,5 @@ Supported commands:
 
 ## License
 
-- **UI Annotator / MCP Design Studio Antigravity** — [MIT License](./LICENSE).
+- **UI Annotator / MCP Design Studio Antigravity** — [PolyForm Noncommercial License 1.0.0](./LICENSE) (**commercial use is prohibited** without explicit written permission from the author).
 - Upstream MCP server [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — © Mozilla, `MIT OR Apache-2.0`.

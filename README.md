@@ -211,5 +211,5 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## Лицензия
 
-- Расширение **UI Annotator / MCP Design Studio Antigravity** — лицензия [MIT](./LICENSE).
+- Расширение **UI Annotator / MCP Design Studio Antigravity** — [PolyForm Noncommercial License 1.0.0](./LICENSE) (**коммерческое использование запрещено** без письменного разрешения автора).
 - Сторонний MCP-сервер [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — автор Mozilla, лицензия `MIT OR Apache-2.0`.

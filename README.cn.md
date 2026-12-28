@@ -194,5 +194,5 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## 许可证
 
-- **UI Annotator / MCP Design Studio Antigravity** 扩展 — [MIT License](./LICENSE)。
+- **UI Annotator / MCP Design Studio Antigravity** 扩展 — [PolyForm Noncommercial License 1.0.0](./LICENSE)（**未经作者书面许可，禁止任何商业用途**）。
 - 上游 MCP 服务器 [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — © Mozilla，许可证 `MIT OR Apache-2.0`。

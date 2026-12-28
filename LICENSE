@@ -1,21 +1,13 @@
-MIT License
+# PolyForm Noncommercial License 1.0.0
 
-Copyright (c) 2026 MCP Design Studio Antigravity Contributors
+Copyright (c) 2026 AoAnima / MCP Design Studio Antigravity
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This software is licensed under the **PolyForm Noncommercial License 1.0.0**.
+Full license text: https://polyformproject.org/licenses/noncommercial/1.0.0/
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+## Summary (Non-Binding)
+- **Allowed:** Personal use, education, research, non-profit use, modifying, and sharing for noncommercial purposes with attribution.
+- **Not allowed:** Any commercial use, sale, paid SaaS/hosting, or commercial redistribution without explicit written permission from the copyright holder.
+- **No warranty:** Provided "as is", without warranty of any kind.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+For commercial licensing inquiries, contact the repository owner via GitHub: https://github.com/AoAnima/MCP-Design-Studio-Antigravity
