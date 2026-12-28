@@ -6,8 +6,8 @@
   "homepage_url": "https://github.com/AoAnima/MCP-Design-Studio-Antigravity",
   "browser_specific_settings": {
     "gecko": {
-      "id": "ui-annotator@local.agent",
-      "strict_min_version": "109.0",
+      "id": "mcp-design-studio@aoanima.dev",
+      "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["none"]
       }
