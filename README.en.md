@@ -2,7 +2,7 @@
 
 > **A live visual "browser → code" bridge for AI agents.** Pick blocks directly on any web page in Firefox, tweak styles, gradients, shadows, and layouts in a streamlined DevTools-like overlay, leave comments — and let your AI agent read the clean CSS diff via **Firefox MCP**, capture Before/After screenshots, and apply the changes to your source code.
 
-🌐 **Language / Язык:** [Русский](./README.md) | **English** | [中文](./README.cn.md)
+🌐 **Language / Язык:** [Русский](./README.md) | **English** | [中文](./README.cn.md) | [中文](./README.cn.md)
 
 ---
 
