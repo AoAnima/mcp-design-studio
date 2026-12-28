@@ -4,3 +4,8 @@ node_modules/
 *.log
 *.xpi
 *.zip
+*.secret
+token
+.env
+_dist_ext/
+
