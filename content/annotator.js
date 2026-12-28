@@ -79,6 +79,7 @@
     lastRenderedPinId: null,
     lastRenderedTab: null,
     theme: 'slate',
+    layout: 'studio', // 'studio' (плоские секции + боковой рейл) | 'cards' (классические карточки)
     treeOpen: false,
   };
 
@@ -95,6 +96,7 @@
   const host = document.createElement('div');
   host.id = HOST_ID;
   host.dataset.theme = состояние.theme;
+  host.dataset.layout = состояние.layout;
   host.style.cssText = 'all: initial; position: fixed; inset: 0; width: 0; height: 0; z-index: 2147483647; pointer-events: none;';
   const shadow = host.attachShadow({ mode: 'open' });
   (document.documentElement || document.body).appendChild(host);
@@ -385,7 +387,7 @@
       width: 340px;
       max-height: calc(100vh - 80px);
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       background: var(--ua-panel-bg);
       color: var(--ua-text);
       border: 1px solid var(--ua-border);
@@ -396,6 +398,137 @@
       overflow: hidden;
       font-size: 12px;
       line-height: 1.4;
+    }
+    .panel-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 80px);
+    }
+
+    /* Тонкий вертикальный рейл вкладок справа (стиль Studio / Figma) */
+    .panel-rail {
+      display: none;
+      width: 36px;
+      flex-shrink: 0;
+      flex-direction: column;
+      align-items: center;
+      padding: 6px 0;
+      gap: 4px;
+      background: var(--ua-header-bg);
+      border-left: 1px solid var(--ua-border-soft);
+    }
+    .rail-btn {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ua-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .rail-btn:hover {
+      background: var(--ua-surface-hover);
+      color: var(--ua-text-strong);
+    }
+    .rail-btn.active {
+      background: var(--ua-accent-soft);
+      color: var(--ua-accent);
+    }
+    .rail-btn.active::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      top: 5px;
+      bottom: 5px;
+      width: 2.5px;
+      border-radius: 2px;
+      background: var(--ua-accent);
+    }
+    .rail-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .rail-badge {
+      position: absolute;
+      top: 1px;
+      right: 1px;
+      min-width: 13px;
+      height: 13px;
+      padding: 0 3px;
+      border-radius: 999px;
+      background: var(--ua-accent2);
+      color: #fff;
+      font: 700 8.5px/13px -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: center;
+    }
+    .rail-spacer {
+      flex: 1;
+    }
+
+    /* Режим Studio: плоские секции без скруглений и отступов + правый рейл */
+    :host([data-layout="studio"]) .panel {
+      width: 368px;
+      border-radius: 6px;
+    }
+    :host([data-layout="studio"]) .panel-rail {
+      display: flex;
+    }
+    :host([data-layout="studio"]) .tabs {
+      display: none;
+    }
+    :host([data-layout="studio"]) .panel-body {
+      padding: 0;
+      gap: 0;
+    }
+    :host([data-layout="studio"]) .comment-box {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--ua-border-soft);
+    }
+    :host([data-layout="studio"]) .comment-input {
+      border-radius: 4px;
+      min-height: 50px;
+    }
+    :host([data-layout="studio"]) .diff-summary {
+      border: none;
+      border-bottom: 1px solid var(--ua-changed-border);
+      border-radius: 0;
+      padding: 6px 10px;
+    }
+    :host([data-layout="studio"]) .group {
+      border: none;
+      border-bottom: 1px solid var(--ua-border-soft);
+      border-radius: 0;
+      background: transparent;
+    }
+    :host([data-layout="studio"]) .group-header {
+      background: var(--ua-surface-soft);
+      padding: 6px 10px;
+      font-size: 10.5px;
+    }
+    :host([data-layout="studio"]) .group-content {
+      padding: 7px 10px;
+      gap: 5px;
+    }
+    :host([data-layout="studio"]) .pin-item {
+      border: none;
+      border-bottom: 1px solid var(--ua-border-soft);
+      border-radius: 0;
+      padding: 8px 10px;
+    }
+    :host([data-layout="studio"]) .studio-pad {
+      padding: 8px 10px;
     }
 
     .panel-header {
@@ -976,12 +1109,13 @@
   shadow.appendChild(panelEl);
   shadow.appendChild(toastEl);
 
-  /** Сохраняет глобальные настройки расширения (тема, состояние дерева DOM). */
+  /** Сохраняет глобальные настройки расширения (тема, стиль панели, состояние дерева DOM). */
   function сохранитьНастройки() {
     try {
       api.storage.local.set({
         [SETTINGS_STORAGE_KEY]: {
           theme: состояние.theme,
+          layout: состояние.layout,
           treeOpen: состояние.treeOpen,
         },
       });
@@ -1292,6 +1426,10 @@
       const сохранённыеНастройки = настройки ? настройки[SETTINGS_STORAGE_KEY] : null;
       if (сохранённыеНастройки) {
         if (сохранённыеНастройки.theme) применитьТему(сохранённыеНастройки.theme, false);
+        if (сохранённыеНастройки.layout === 'studio' || сохранённыеНастройки.layout === 'cards') {
+          состояние.layout = сохранённыеНастройки.layout;
+          host.dataset.layout = состояние.layout;
+        }
         if (typeof сохранённыеНастройки.treeOpen === 'boolean') {
           состояние.treeOpen = сохранённыеНастройки.treeOpen;
           if (treeCtrl) treeCtrl.setOpen(состояние.treeOpen);
@@ -2280,7 +2418,7 @@
       body.appendChild(item);
     }
 
-    const actions = el('div', 'control-inputs');
+    const actions = el('div', 'control-inputs studio-pad');
     actions.style.marginTop = '4px';
     const btnAdd = el('button', 'btn btn-primary', '+ Выбрать ещё');
     btnAdd.style.flex = '1';
@@ -2294,6 +2432,11 @@
 
   /** Отрисовывает вкладку JSON-экспорта. */
   function отрисоватьВкладкуЭкспорт(body) {
+    const wrap = el('div', 'studio-pad');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.gap = '8px';
+
     const actions = el('div', 'control-inputs');
     const btnCopy = el('button', 'btn btn-primary', 'Копировать JSON');
     btnCopy.style.flex = '1';
@@ -2302,7 +2445,7 @@
     btnDownload.addEventListener('click', () => скачатьJSON());
     actions.appendChild(btnCopy);
     actions.appendChild(btnDownload);
-    body.appendChild(actions);
+    wrap.appendChild(actions);
 
     const hint = el(
       'div',
@@ -2310,14 +2453,47 @@
       'Данные также автоматически доступны агенту в DOM: <script id="__agent_ui_feedback">.'
     );
     hint.style.whiteSpace = 'normal';
-    body.appendChild(hint);
+    wrap.appendChild(hint);
 
     const pre = el('pre', 'export-pre', JSON.stringify(построитьЭкспорт(), null, 2));
-    body.appendChild(pre);
+    wrap.appendChild(pre);
+    body.appendChild(wrap);
   }
 
-  /** Отрисовывает вкладку настроек расширения (выбор темы оформления). */
+  /** Отрисовывает вкладку настроек расширения (стиль панели + выбор темы). */
   function отрисоватьВкладкуНастройки(body) {
+    // Выбор стиля раскладки панели
+    const layoutBox = el('div', 'group');
+    const layoutHead = el('div', 'group-header');
+    layoutHead.style.cursor = 'default';
+    layoutHead.appendChild(el('span', '', 'Стиль панели'));
+    layoutBox.appendChild(layoutHead);
+
+    const layoutContent = el('div', 'group-content');
+    const layoutGrid = el('div', 'theme-grid');
+    for (const [id, name, desc] of [
+      ['studio', 'Плоский Studio (Pro)', 'Плоские секции без отступов + боковая полоска вкладок справа'],
+      ['cards', 'Карточки (Классический)', 'Скруглённые карточки и горизонтальные вкладки сверху'],
+    ]) {
+      const card = el('button', `theme-card${состояние.layout === id ? ' active' : ''}`);
+      card.type = 'button';
+      const info = el('div', 'theme-card-info');
+      info.appendChild(el('span', 'theme-card-name', name));
+      info.appendChild(el('span', 'theme-card-desc', desc));
+      card.appendChild(info);
+      card.addEventListener('click', () => {
+        состояние.layout = id;
+        host.dataset.layout = id;
+        сохранитьНастройки();
+        отрисоватьВсё();
+        показатьУведомление(`Стиль: ${name}`);
+      });
+      layoutGrid.appendChild(card);
+    }
+    layoutContent.appendChild(layoutGrid);
+    layoutBox.appendChild(layoutContent);
+    body.appendChild(layoutBox);
+
     const box = el('div', 'group');
     const head = el('div', 'group-header');
     head.style.cursor = 'default';
@@ -2357,11 +2533,96 @@
 
     const hint = el(
       'div',
-      'pin-item-meta',
-      'Выбранная тема сохраняется глобально для всех сайтов. Горячие клавиши: Alt+Shift+E (выбор блока), Alt+Shift+H (скрыть/показать).'
+      'pin-item-meta studio-pad',
+      'Тема и стиль сохраняются глобально для всех сайтов. Хоткеи: Alt+Shift+E (выбор блока), Alt+Shift+H (скрыть/показать).'
     );
     hint.style.whiteSpace = 'normal';
     body.appendChild(hint);
+  }
+
+  /** Создаёт SVG-иконку (безопасно через createElementNS) для вертикального рейла. */
+  function создатьSvgИконку(paths) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    for (const d of paths) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    }
+    return svg;
+  }
+
+  /** Создаёт тонкую вертикальную полоску вкладок справа от панели (режим Studio). */
+  function создатьБоковойРейл() {
+    const rail = el('div', 'panel-rail');
+
+    const items = [
+      {
+        id: 'edit',
+        title: 'Правки стилей и комментарий',
+        paths: ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'],
+      },
+      {
+        id: 'list',
+        title: `Список выделенных блоков (${состояние.pins.length})`,
+        badge: состояние.pins.length > 0 ? String(состояние.pins.length) : '',
+        paths: ['M8 6h13', 'M8 12h13', 'M8 18h13', 'M3 6h.01', 'M3 12h.01', 'M3 18h.01'],
+      },
+      {
+        id: 'export',
+        title: 'JSON экспорт для агента',
+        paths: ['M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1', 'M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1'],
+      },
+    ];
+
+    for (const item of items) {
+      const b = el('button', `rail-btn${состояние.activeTab === item.id ? ' active' : ''}`);
+      b.type = 'button';
+      b.title = item.title;
+      b.appendChild(создатьSvgИконку(item.paths));
+      if (item.badge) {
+        b.appendChild(el('span', 'rail-badge', item.badge));
+      }
+      b.addEventListener('click', () => {
+        состояние.activeTab = item.id;
+        отрисоватьПанель();
+      });
+      rail.appendChild(b);
+    }
+
+    // Быстрый переключатель левого дерева DOM прямо с рейла
+    if (treeCtrl) {
+      const bTree = el('button', `rail-btn${состояние.treeOpen ? ' active' : ''}`);
+      bTree.type = 'button';
+      bTree.title = состояние.treeOpen ? 'Свернуть дерево DOM' : 'Открыть дерево DOM';
+      bTree.appendChild(создатьSvgИконку(['M3 5h6v4H3z', 'M15 5h6v4h-6z', 'M15 15h6v4h-6z', 'M6 9v8h9', 'M9 7h6']));
+      bTree.addEventListener('click', () => {
+        состояние.treeOpen = !состояние.treeOpen;
+        treeCtrl.setOpen(состояние.treeOpen);
+        сохранитьНастройки();
+        отрисоватьВсё();
+      });
+      rail.appendChild(bTree);
+    }
+
+    rail.appendChild(el('div', 'rail-spacer'));
+
+    // Настройки / темы (внизу рейла)
+    const bSettings = el('button', `rail-btn${состояние.activeTab === 'settings' ? ' active' : ''}`);
+    bSettings.type = 'button';
+    bSettings.title = 'Настройки, стиль и темы оформления';
+    bSettings.appendChild(создатьSvgИконку([
+      'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+      'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z',
+    ]));
+    bSettings.addEventListener('click', () => {
+      состояние.activeTab = состояние.activeTab === 'settings' ? 'edit' : 'settings';
+      отрисоватьПанель();
+    });
+    rail.appendChild(bSettings);
+
+    return rail;
   }
 
   /** Перерисовывает основную плавающую панель. */
@@ -2391,18 +2652,21 @@
     const savedScrollTop = sameContext ? prevBody.scrollTop : 0;
 
     panelEl.classList.remove('hidden');
+    const panelWidth = состояние.layout === 'studio' ? 368 : 340;
     if (состояние.panelPos.x === null || состояние.panelPos.y === null) {
       состояние.panelPos = {
-        x: Math.max(16, window.innerWidth - 356),
+        x: Math.max(16, window.innerWidth - panelWidth - 16),
         y: 16,
       };
     }
-    const clampedX = Math.max(8, Math.min(состояние.panelPos.x, Math.max(8, window.innerWidth - 348)));
+    const clampedX = Math.max(8, Math.min(состояние.panelPos.x, Math.max(8, window.innerWidth - panelWidth - 8)));
     const clampedY = Math.max(8, Math.min(состояние.panelPos.y, Math.max(8, window.innerHeight - 120)));
     panelEl.style.left = `${clampedX}px`;
     panelEl.style.top = `${clampedY}px`;
 
     panelEl.textContent = '';
+
+    const mainCol = el('div', 'panel-main');
 
     // Шапка (перетаскиваемая)
     const header = el('div', 'panel-header');
@@ -2413,7 +2677,7 @@
       sel.title = пин.selector;
       titleWrap.appendChild(sel);
     } else {
-      titleWrap.appendChild(el('span', '', 'UI Annotator'));
+      titleWrap.appendChild(el('span', '', 'MCP Design Studio'));
     }
     header.appendChild(titleWrap);
 
@@ -2438,7 +2702,7 @@
     headerBtns.appendChild(btnClose);
     header.appendChild(headerBtns);
     включитьПеретаскивание(header);
-    panelEl.appendChild(header);
+    mainCol.appendChild(header);
 
     // Навигация родитель / потомок + размеры
     if (пин) {
@@ -2463,10 +2727,10 @@
         const rect = элемент.getBoundingClientRect();
         nav.appendChild(el('span', 'dims-pill', `${Math.round(rect.width)}×${Math.round(rect.height)}`));
       }
-      panelEl.appendChild(nav);
+      mainCol.appendChild(nav);
     }
 
-    // Вкладки
+    // Горизонтальные вкладки (видны в режиме cards; в режиме studio вместо них правый рейл)
     const tabs = el('div', 'tabs');
     for (const [id, название, extraClass] of [
       ['edit', 'Правки', ''],
@@ -2482,7 +2746,7 @@
       });
       tabs.appendChild(t);
     }
-    panelEl.appendChild(tabs);
+    mainCol.appendChild(tabs);
 
     // Тело
     const body = el('div', 'panel-body');
@@ -2495,7 +2759,7 @@
     } else {
       отрисоватьВкладкуЭкспорт(body);
     }
-    panelEl.appendChild(body);
+    mainCol.appendChild(body);
 
     // Восстанавливаем scrollTop, чтобы изменение select/контрола не перебрасывало панель наверх
     состояние.lastRenderedPinId = currentPinId;
@@ -2516,8 +2780,11 @@
 
       footer.appendChild(btnReset);
       footer.appendChild(right);
-      panelEl.appendChild(footer);
+      mainCol.appendChild(footer);
     }
+
+    panelEl.appendChild(mainCol);
+    panelEl.appendChild(создатьБоковойРейл());
   }
 
   function отрисоватьВсё() {
