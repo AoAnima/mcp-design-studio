@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "MCP Design Studio — UI Annotator",
+  "name": "MCP Дизайн студия АО",
   "version": "0.2.0",
   "description": "Выделение блоков на странице, быстрые правки стилей (RGBA, градиенты, тени, Flexbox/Grid, DOM-дерево) и комментарии для AI-агента через Firefox MCP.",
   "homepage_url": "https://github.com/AoAnima/mcp-design-studio",
@@ -34,6 +34,15 @@
     },
     "default_title": "UI Annotator — вкл/выкл выбор блока (Alt+Shift+E)"
   },
+  "sidebar_action": {
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    },
+    "default_title": "MCP Дизайн студия АО",
+    "default_panel": "sidebar.html",
+    "open_at_install": false
+  },
   "commands": {
     "toggle-picker": {
       "suggested_key": {
@@ -46,6 +55,12 @@
         "default": "Alt+Shift+H"
       },
       "description": "Скрыть или показать метки и панель"
+    },
+    "_execute_sidebar_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Открыть или закрыть панель в сайдбаре Firefox"
     }
   },
   "content_scripts": [

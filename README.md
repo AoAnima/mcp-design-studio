@@ -142,6 +142,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | Сочетание | Действие |
 |---|---|
 | `Alt + Shift + E` | Включить / выключить режим выбора элементов |
+| `Alt + Shift + S` | Открыть / закрыть панель в нативном сайдбаре Firefox |
 | `Alt + Shift + H` | Быстро спрятать / показать все панели и маркеры |
 | `Shift + клик` в дереве DOM | Перевесить текущий активный пин на другой контейнер |
 | `Esc` | Выйти из режима выделения / закрыть окно цвета |
@@ -153,15 +154,18 @@ python -m http.server 8765 --bind 127.0.0.1
 Скопируй этот блок в правила проекта (`.agents`, `AGENTS.md`, `CLAUDE.md` или `.cursorrules`), чтобы агент сразу знал протокол:
 
 ```markdown
-## UI Feedback via Firefox MCP (MCP Design Studio)
-When the user asks to read/apply UI feedback from Firefox:
-1. Call `evaluate_script` to read:
+## UI Feedback via Firefox MCP (MCP Дизайн студия АО)
+When the user asks to read/apply UI feedback from Firefox or runs a visual design session:
+1. If waiting for the user's "✓ Применить" click in Firefox, call `wait_for` on `[data-agent-apply-signal="true"]` (timeout up to 30000 ms) or check `applyRequested` in `#__agent_ui_feedback`.
+2. Call `evaluate_script` to read:
    `() => JSON.parse(document.getElementById('__agent_ui_feedback')?.textContent || 'null')`
-2. Inspect each pin's `selector`, `comment`, `styleChanges` (`from -> to`), and `element.htmlSnippet`.
-3. If visual verification is needed, hide overlays via:
+   and acknowledge the signal with:
+   `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'ackApply' }) }))`
+3. Inspect each pin's `selector`, `comment`, `styleChanges` (`from -> to`), and `element.htmlSnippet`.
+4. If visual verification is needed, hide overlays via:
    `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'setOverlay', visible: false }) }))`
    and take `screenshot_page` (optionally toggle `{ action: 'previewMode', mode: 'original' | 'modified' }`).
-4. Apply changes to the real source files (HTML/CSS/components), reload/verify, and clear accepted pins with:
+5. Apply changes to the real source files (HTML/CSS/components), reload/verify, and clear accepted pins with:
    `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'clearPins', restoreStyles: false }) }))`
 ```
 

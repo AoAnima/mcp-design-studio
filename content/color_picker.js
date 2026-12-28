@@ -394,6 +394,7 @@
       position: relative;
       height: 28px;
       padding: 5px 0;
+      margin: 0 7px;
       cursor: copy;
     }
     .cp-grad-bar {
@@ -617,7 +618,7 @@
     .cp-stop-del:hover:not(:disabled) { color: #fca5a5; }
     .cp-stop-del:disabled { opacity: 0.3; cursor: not-allowed; }
     .cp-popover.cp-wide {
-      width: 268px;
+      width: 286px;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -633,8 +634,33 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
       overflow-y: auto;
     }
+    .cp-resize-br {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      z-index: 20;
+    }
+    .cp-resize-br::before,
+    .cp-resize-br::after {
+      content: "";
+      position: absolute;
+      right: 3px;
+      bottom: 3px;
+      border-right: 1.5px solid var(--ua-muted, #94a3b8);
+      border-bottom: 1.5px solid var(--ua-muted, #94a3b8);
+      opacity: 0.65;
+      pointer-events: none;
+    }
+    .cp-resize-br::before { width: 7px; height: 7px; }
+    .cp-resize-br::after { width: 3px; height: 3px; right: 5px; bottom: 5px; }
+    .cp-resize-br:hover::before,
+    .cp-resize-br:hover::after { border-color: var(--ua-accent, #38bdf8); opacity: 1; }
     .cp-popover.cp-wide.cp-is-gradient .cp-stops-list {
       flex: 1;
       min-height: 86px;
@@ -1025,27 +1051,30 @@
     const pop = document.createElement('div');
     pop.className = `cp-popover${allowGradient ? ' cp-wide' : ''}`;
 
+    let savedSize = null;
     const positionPopover = () => {
       const rect = anchorEl.getBoundingClientRect();
       const panelNode = anchorEl.closest ? anchorEl.closest('.panel') : null;
       const refRect = panelNode ? panelNode.getBoundingClientRect() : rect;
       const isGrad = allowGradient && mode === 'gradient';
-      const popW = isGrad ? 268 : 248;
+      const defaultW = isGrad ? 286 : 256;
+      const popW = Math.min(savedSize?.width || defaultW, Math.max(240, window.innerWidth - 16));
 
       let left = refRect.left - popW - 10;
-      if (left < 10) left = Math.min(window.innerWidth - popW - 10, refRect.right + 10);
-      if (left < 10) left = 10;
+      if (left < 8) left = Math.min(window.innerWidth - popW - 8, refRect.right + 10);
+      if (left < 8) left = Math.max(8, Math.round((window.innerWidth - popW) / 2));
 
       pop.classList.toggle('cp-is-gradient', isGrad);
+      pop.style.width = `${Math.round(popW)}px`;
 
-      if (isGrad && panelNode) {
-        // На всю высоту основной панели, ровно выровнено по верхнему и нижнему краю
+      if (isGrad) {
         const top = Math.max(8, Math.round(refRect.top));
-        const h = Math.max(360, Math.min(Math.round(refRect.height), window.innerHeight - top - 16));
+        const maxH = Math.max(360, window.innerHeight - top - 12);
+        const h = Math.max(380, Math.min(savedSize?.height || 555, maxH));
         pop.style.left = `${Math.round(left)}px`;
         pop.style.top = `${top}px`;
-        pop.style.height = `${h}px`;
-        pop.style.maxHeight = `${window.innerHeight - top - 16}px`;
+        pop.style.height = `${Math.round(h)}px`;
+        pop.style.maxHeight = `${maxH}px`;
       } else {
         const estimatedH = 310;
         let top = panelNode ? refRect.top : rect.top - 10;
@@ -1054,7 +1083,7 @@
         }
         pop.style.left = `${Math.round(left)}px`;
         pop.style.top = `${Math.round(top)}px`;
-        pop.style.height = '';
+        pop.style.height = savedSize?.height ? `${Math.round(savedSize.height)}px` : '';
         pop.style.maxHeight = `${window.innerHeight - 20}px`;
       }
     };
@@ -1554,10 +1583,45 @@
       window.addEventListener('pointerup', onUp, true);
     });
 
+    const resizeHandle = document.createElement('div');
+    resizeHandle.className = 'cp-resize-br';
+    resizeHandle.title = 'Потяни, чтобы изменить размер (двойной клик — сброс)';
+    resizeHandle.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      savedSize = null;
+      positionPopover();
+    });
+    resizeHandle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const rect = pop.getBoundingClientRect();
+      const origW = rect.width;
+      const origH = rect.height;
+      const onMove = (ev) => {
+        const maxW = Math.max(248, Math.min(560, window.innerWidth - rect.left - 8));
+        const maxH = Math.max(320, window.innerHeight - rect.top - 8);
+        const nextW = Math.round(Math.max(248, Math.min(origW + (ev.clientX - startX), maxW)));
+        const nextH = Math.round(Math.max(320, Math.min(origH + (ev.clientY - startY), maxH)));
+        savedSize = { width: nextW, height: nextH };
+        pop.style.width = `${nextW}px`;
+        pop.style.height = `${nextH}px`;
+        pop.style.maxHeight = `${maxH}px`;
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+      };
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onUp, true);
+    });
+
     pop.appendChild(dragHandle);
     const modeTabs = renderModeTabs();
     if (modeTabs) pop.appendChild(modeTabs);
-    pop.append(contentHost, footer);
+    pop.append(contentHost, footer, resizeHandle);
     shadowRoot.appendChild(pop);
     activePopover = pop;
     renderContent();

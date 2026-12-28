@@ -29,6 +29,40 @@ api.commands.onCommand.addListener((команда) => {
   }
 });
 
+async function уведомитьСайдбарВкладке(tabId, open) {
+  if (!tabId) return;
+  try {
+    await api.tabs.sendMessage(tabId, { type: 'UI_ANNOTATOR_SIDEBAR_STATE', open: Boolean(open) });
+  } catch {
+    // системная страница или нет content-скрипта
+  }
+}
+
+let sidebarOpenCount = 0;
+
+api.runtime.onConnect.addListener((port) => {
+  if (!port || port.name !== 'ui-annotator-sidebar') return;
+  sidebarOpenCount++;
+  api.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+    if (tab && tab.id) уведомитьСайдбарВкладке(tab.id, true);
+  }).catch(() => {});
+
+  port.onDisconnect.addListener(() => {
+    sidebarOpenCount = Math.max(0, sidebarOpenCount - 1);
+    if (sidebarOpenCount === 0) {
+      api.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+        if (tab && tab.id) уведомитьСайдбарВкладке(tab.id, false);
+      }).catch(() => {});
+    }
+  });
+});
+
+api.tabs.onActivated.addListener(({ tabId }) => {
+  if (sidebarOpenCount > 0) {
+    уведомитьСайдбарВкладке(tabId, true);
+  }
+});
+
 api.runtime.onMessage.addListener((сообщение, отправитель) => {
   if (!сообщение || сообщение.type !== 'UI_ANNOTATOR_BADGE') return;
   const tabId = отправитель && отправитель.tab ? отправитель.tab.id : undefined;

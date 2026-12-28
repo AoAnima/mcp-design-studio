@@ -13,6 +13,7 @@
   window.__UIAnnotatorInitialized = true;
 
   const api = typeof browser !== 'undefined' ? browser : chrome;
+  const IS_SIDEBAR = Boolean(window.__UI_ANNOTATOR_SIDEBAR_MODE__);
   const helper = window.__UIAnnotatorStylesHelper;
   const colorPicker = window.__UIAnnotatorColorPicker;
   const shadowEditor = window.__UIAnnotatorShadowEditor;
@@ -71,6 +72,11 @@
     nextPinId: 1,
     pins: [], // { id, selector, meta, comment, styleChanges: { prop: { from, to } }, inlineBefore: {}, element: HTMLElement|null, createdAt }
     panelPos: { x: null, y: null },
+    panelSize: { width: null, height: null },
+    panelCollapsed: false,
+    sidebarOpen: false,
+    applyRequested: false,
+    applyRequestedAt: null,
     expandedSides: {}, // { 'pinId:prop': true }
     collapsedGroups: { typography: false },
     showPageStyles: false,
@@ -84,8 +90,8 @@
   };
 
   /** Создаём скрытый тег <script type="application/json"> как мост для MCP evaluate_script. */
-  let bridgeEl = document.getElementById(BRIDGE_ID);
-  if (!bridgeEl) {
+  let bridgeEl = IS_SIDEBAR ? null : document.getElementById(BRIDGE_ID);
+  if (!IS_SIDEBAR && !bridgeEl) {
     bridgeEl = document.createElement('script');
     bridgeEl.type = 'application/json';
     bridgeEl.id = BRIDGE_ID;
@@ -97,7 +103,8 @@
   host.id = HOST_ID;
   host.dataset.theme = состояние.theme;
   host.dataset.layout = состояние.layout;
-  host.style.cssText = 'all: initial; position: fixed; inset: 0; width: 0; height: 0; z-index: 2147483647; pointer-events: none;';
+  if (IS_SIDEBAR) host.dataset.sidebar = 'true';
+  host.style.cssText = 'all: initial; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; position: fixed; inset: 0; width: 0; height: 0; z-index: 2147483647; pointer-events: none;';
   const shadow = host.attachShadow({ mode: 'open' });
   (document.documentElement || document.body).appendChild(host);
 
@@ -379,6 +386,7 @@
       backdrop-filter: blur(8px);
       pointer-events: auto;
       z-index: 2147483645;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 12px;
     }
 
@@ -396,15 +404,88 @@
       pointer-events: auto;
       z-index: 2147483646;
       overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 12px;
       line-height: 1.4;
+    }
+    .panel.collapsed {
+      height: auto !important;
+      max-height: none !important;
+    }
+    .panel.collapsed .panel-nav,
+    .panel.collapsed .tabs,
+    .panel.collapsed .panel-body,
+    .panel.collapsed .panel-footer,
+    .panel.collapsed .panel-rail,
+    .panel.collapsed .panel-resize-bl {
+      display: none !important;
+    }
+    .panel.collapsed .panel-header {
+      border-bottom: none;
+    }
+    :host([data-sidebar="true"]) .panel {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: 100vh !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    :host([data-sidebar="true"]) .panel-header {
+      cursor: default;
+    }
+    :host([data-sidebar="true"]) .dock,
+    :host([data-sidebar="true"]) .panel-resize-bl,
+    :host([data-sidebar="true"]) .btn-collapse {
+      display: none !important;
     }
     .panel-main {
       flex: 1;
       min-width: 0;
       display: flex;
       flex-direction: column;
-      max-height: calc(100vh - 80px);
+      max-height: 100%;
+      height: 100%;
+    }
+    .panel-resize-bl {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 16px;
+      height: 16px;
+      cursor: nesw-resize;
+      z-index: 20;
+      user-select: none;
+    }
+    .panel-resize-bl::before,
+    .panel-resize-bl::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      bottom: 3px;
+      border-left: 1.5px solid var(--ua-muted);
+      border-bottom: 1.5px solid var(--ua-muted);
+      border-bottom-left-radius: 1px;
+      opacity: 0.65;
+      pointer-events: none;
+      transition: border-color 0.12s ease, opacity 0.12s ease;
+    }
+    .panel-resize-bl::before {
+      width: 8px;
+      height: 8px;
+    }
+    .panel-resize-bl::after {
+      width: 4px;
+      height: 4px;
+      left: 5px;
+      bottom: 5px;
+    }
+    .panel-resize-bl:hover::before,
+    .panel-resize-bl:hover::after {
+      border-color: var(--ua-accent);
+      opacity: 1;
     }
 
     /* Тонкий вертикальный рейл вкладок справа (стиль Studio / Figma) */
@@ -515,7 +596,7 @@
     :host([data-layout="studio"]) .group-header {
       background: var(--ua-surface-soft);
       padding: 6px 10px;
-      font-size: 10.5px;
+      font-size: 11px;
     }
     :host([data-layout="studio"]) .group-content {
       padding: 7px 10px;
@@ -566,6 +647,29 @@
       white-space: nowrap;
       color: var(--ua-selector);
       font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .header-pin-select {
+      flex: 1;
+      min-width: 0;
+      max-width: 100%;
+      background: var(--ua-surface-soft);
+      color: var(--ua-selector);
+      border: 1px solid var(--ua-border-soft);
+      border-radius: 5px;
+      padding: 2px 5px;
+      font: 500 11px/1.25 ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+    .header-pin-select:hover,
+    .header-pin-select:focus {
+      border-color: var(--ua-accent);
+      background: var(--ua-input-bg);
+    }
+    .header-pin-select option {
+      background: var(--ua-panel-bg);
+      color: var(--ua-text);
     }
 
     .panel-nav {
@@ -638,6 +742,48 @@
     .btn-primary:hover { background: var(--ua-accent-btn-hover); }
     .btn-accent { background: var(--ua-accent2); border-color: var(--ua-accent2); color: #fff; }
     .btn-accent:hover { background: var(--ua-accent2-hover); }
+    .btn-pick-bright {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: #4ade80;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.35), 0 2px 10px rgba(34, 197, 94, 0.35);
+    }
+    .btn-pick-bright:hover {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #86efac;
+    }
+    .btn-pick-bright.active {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #a7f3d0;
+      box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.5), 0 2px 12px rgba(16, 185, 129, 0.45);
+    }
+    .btn-apply-agent {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border-color: #7dd3fc;
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 2px 10px rgba(2, 132, 199, 0.35);
+    }
+    .btn-apply-agent:hover {
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      border-color: #bae6fd;
+    }
+    .btn-apply-agent.pending {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #fde68a;
+      color: #ffffff;
+    }
+    .sidebar-dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 10px;
+      background: var(--ua-nav-bg);
+      border-top: 1px solid var(--ua-border-soft);
+      flex-shrink: 0;
+    }
     .btn-danger { color: var(--ua-danger); border-color: var(--ua-danger-border); }
     .btn-danger:hover { background: var(--ua-danger-hover); }
     .btn-icon { padding: 3px 6px; min-width: 24px; justify-content: center; }
@@ -648,7 +794,7 @@
     }
     .comment-box label {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--ua-text);
       margin-bottom: 4px;
@@ -715,7 +861,7 @@
       gap: 6px;
     }
     .control-label {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--ua-text);
       display: flex;
       align-items: center;
@@ -723,7 +869,7 @@
       min-width: 0;
     }
     .control-inline > .control-label {
-      width: 94px;
+      width: clamp(104px, 40%, 240px);
       flex-shrink: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -846,11 +992,32 @@
     .diff-summary {
       flex-shrink: 0;
       background: var(--ua-changed-bg);
-      border: 1px solid var(--ua-changed-border);
-      border-radius: 7px;
       padding: 6px 8px;
       font: 500 10.5px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
       color: var(--ua-changed-text);
+      max-height: 118px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .diff-summary::-webkit-scrollbar { width: 5px; }
+    .diff-summary::-webkit-scrollbar-thumb { background: var(--ua-scroll); border-radius: 3px; }
+    .diff-empty {
+      color: var(--ua-muted);
+      font-style: italic;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+    }
+    .diff-count-badge {
+      background: var(--ua-changed-bg);
+      color: var(--ua-changed);
+      border: 1px solid var(--ua-changed-border);
+      border-radius: 999px;
+      padding: 0 6px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 6px;
     }
     .diff-row {
       display: flex;
@@ -897,7 +1064,7 @@
     }
     .pin-item-comment {
       color: var(--ua-text);
-      font-size: 11px;
+      font-size: 12px;
       white-space: pre-wrap;
       word-break: break-word;
     }
@@ -927,7 +1094,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 7px 10px;
+      padding: 7px 10px 7px 18px;
       background: var(--ua-header-bg);
       border-top: 1px solid var(--ua-border-soft);
     }
@@ -962,7 +1129,7 @@
       border: 1px solid var(--ua-hint-border);
       border-radius: 6px;
       color: var(--ua-hint-text);
-      font-size: 10.5px;
+      font-size: 11.5px;
       line-height: 1.35;
       display: flex;
       flex-direction: column;
@@ -1101,6 +1268,8 @@
   const dockEl = el('div', 'dock hidden');
   const panelEl = el('div', 'panel hidden');
   const toastEl = el('div', 'toast hidden');
+  const applySignalEl = el('span', 'hidden');
+  applySignalEl.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0.01;pointer-events:none;';
 
   shadow.appendChild(hoverBox);
   shadow.appendChild(hoverLabel);
@@ -1108,6 +1277,7 @@
   shadow.appendChild(dockEl);
   shadow.appendChild(panelEl);
   shadow.appendChild(toastEl);
+  shadow.appendChild(applySignalEl);
 
   /** Сохраняет глобальные настройки расширения (тема, стиль панели, состояние дерева DOM). */
   function сохранитьНастройки() {
@@ -1117,6 +1287,7 @@
           theme: состояние.theme,
           layout: состояние.layout,
           treeOpen: состояние.treeOpen,
+          panelSize: состояние.panelSize,
         },
       });
     } catch {
@@ -1132,13 +1303,13 @@
         onHoverEnd: () => {
           if (!состояние.pickerActive) скрытьHover();
         },
-        onSelect: (node) => добавитьИлиВыбратьПин(node),
+        onSelect: (node) => инспектироватьЭлементИзДерева(node),
         onReplace: (node) => {
           const активный = найтиПин(состояние.selectedPinId);
           if (активный) {
             сменитьЭлементПина(активный, node);
           } else {
-            добавитьИлиВыбратьПин(node);
+            инспектироватьЭлементИзДерева(node);
           }
         },
         onToggleOpen: (open) => {
@@ -1148,6 +1319,7 @@
         getPinsMap: () => {
           const map = new Map();
           for (const p of состояние.pins) {
+            if (p.isDraft && !пинИмеетПравки(p)) continue;
             const elem = элементПина(p);
             if (elem) map.set(elem, p.id);
           }
@@ -1186,9 +1358,38 @@
     return состояние.pins.find((p) => p.id === id) || null;
   }
 
+  /** Проверяет, есть ли у блока хотя бы одна CSS-правка или комментарий. */
+  function пинИмеетПравки(пин) {
+    if (!пин) return false;
+    return Boolean((пин.comment || '').trim()) || Object.keys(пин.styleChanges || {}).length > 0;
+  }
+
+  /** Удаляет временные черновики из дерева DOM, в которые не было внесено правок. */
+  function удалитьПустыеЧерновики(кромеId = null) {
+    const было = состояние.pins.length;
+    состояние.pins = состояние.pins.filter((p) => !p.isDraft || p.id === кромеId || пинИмеетПравки(p));
+    if (состояние.pins.length !== было && состояние.pins.length === 0) {
+      состояние.nextPinId = 1;
+    }
+  }
+
+  /** Универсальное чтение computed-стилей (работает и для реального DOM, и для прокси сайдбара). */
+  function прочитатьСтили(элемент) {
+    if (элемент && элемент._isVirtual) {
+      const map = элемент._computed || {};
+      return {
+        display: map.display || '',
+        boxShadow: map['box-shadow'] || 'none',
+        getPropertyValue: (p) => map[p] || '',
+      };
+    }
+    return getComputedStyle(элемент);
+  }
+
   /** Находит DOM-элемент пина (если потерян после мутации — ищет заново по селектору). */
   function элементПина(пин) {
     if (!пин) return null;
+    if (IS_SIDEBAR) return пин._virtualEl || null;
     if (пин.element && document.documentElement.contains(пин.element)) {
       return пин.element;
     }
@@ -1242,6 +1443,23 @@
 
   /** Записывает одну CSS-правку на элемент пина (и хранит чистый diff before -> after). */
   function установитьСвойствоПина(пин, свойство, новоеЗначение) {
+    if (IS_SIDEBAR) {
+      if (!пин.styleChanges) пин.styleChanges = {};
+      const норм = String(новоеЗначение ?? '').trim();
+      const computed = прочитатьСтили(элементПина(пин)).getPropertyValue(свойство).trim();
+      if (!(свойство in пин.styleChanges)) {
+        пин.styleChanges[свойство] = { from: computed || '', to: норм };
+      } else {
+        пин.styleChanges[свойство].to = норм;
+      }
+      if (норм === '' || норм === пин.styleChanges[свойство].from) {
+        delete пин.styleChanges[свойство];
+      } else if (пин.isDraft) {
+        пин.isDraft = false;
+      }
+      отправитьКомандуИзСайдбара({ action: 'setStyle', pinId: пин.id, prop: свойство, value: норм }, false);
+      return;
+    }
     const элемент = элементПина(пин);
     if (!элемент) return;
     if (!пин.inlineBefore) пин.inlineBefore = {};
@@ -1271,8 +1489,14 @@
         элемент.style.removeProperty(свойство);
       }
       delete пин.styleChanges[свойство];
-    } else if (состояние.previewMode === 'modified') {
-      элемент.style.setProperty(свойство, нормализованное, 'important');
+    } else {
+      if (пин.isDraft) {
+        пин.isDraft = false;
+        if (treeCtrl) treeCtrl.refresh();
+      }
+      if (состояние.previewMode === 'modified') {
+        элемент.style.setProperty(свойство, нормализованное, 'important');
+      }
     }
 
     сохранитьИОбновитьМост();
@@ -1281,6 +1505,11 @@
 
   /** Сбрасывает одно свойство пина без полной перерисовки панели (для открытых поповеров). */
   function сброситьСвойствоПинаБезПерерисовки(пин, свойство) {
+    if (IS_SIDEBAR) {
+      if (пин.styleChanges) delete пин.styleChanges[свойство];
+      отправитьКомандуИзСайдбара({ action: 'resetProp', pinId: пин.id, prop: свойство }, false);
+      return;
+    }
     const элемент = элементПина(пин);
     if (элемент && пин.styleChanges && (свойство in пин.styleChanges)) {
       const исходное = пин.inlineBefore ? пин.inlineBefore[свойство] : '';
@@ -1303,6 +1532,10 @@
 
   /** Сбрасывает все CSS-правки у пина (комментарий остаётся). */
   function сброситьВсеСтилиПина(пин) {
+    if (IS_SIDEBAR) {
+      отправитьКомандуИзСайдбара({ action: 'resetPin', pinId: пин.id }, true);
+      return;
+    }
     восстановитьСтилиПина(пин);
     пин.styleChanges = {};
     сохранитьИОбновитьМост();
@@ -1327,9 +1560,13 @@
       overlayVisible: состояние.overlayVisible,
       previewMode: состояние.previewMode,
       selectedPinId: состояние.selectedPinId,
+      applyRequested: состояние.applyRequested,
+      applyRequestedAt: состояние.applyRequestedAt,
       lastCommand: состояние.lastCommand,
       updatedAt: new Date().toISOString(),
-      pins: состояние.pins.map((пин) => {
+      pins: состояние.pins
+        .filter((пин) => !пин.isDraft || пинИмеетПравки(пин))
+        .map((пин) => {
         const элемент = элементПина(пин);
         const rect = элемент ? элемент.getBoundingClientRect() : null;
         return {
@@ -1367,16 +1604,28 @@
       (document.documentElement || document.head || document.body).appendChild(bridgeEl);
     }
     bridgeEl.textContent = json;
-    bridgeEl.dataset.count = String(состояние.pins.length);
+    const сохраняемыеПины = состояние.pins.filter((p) => !p.isDraft || пинИмеетПравки(p));
+    bridgeEl.dataset.count = String(сохраняемыеПины.length);
     bridgeEl.dataset.picker = String(состояние.pickerActive);
     bridgeEl.dataset.overlay = String(состояние.overlayVisible);
     bridgeEl.dataset.preview = состояние.previewMode;
+    bridgeEl.dataset.applyRequested = String(состояние.applyRequested);
     bridgeEl.dataset.updatedAt = данные.updatedAt;
+    if (состояние.applyRequested) {
+      document.documentElement.dataset.agentUiApply = '1';
+      applySignalEl.setAttribute('data-agent-apply-signal', 'true');
+      applySignalEl.classList.remove('hidden');
+    } else {
+      delete document.documentElement.dataset.agentUiApply;
+      applySignalEl.removeAttribute('data-agent-apply-signal');
+      applySignalEl.classList.add('hidden');
+    }
+    уведомитьСайдбар();
 
     try {
       api.runtime.sendMessage({
         type: 'UI_ANNOTATOR_BADGE',
-        count: состояние.pins.length,
+        count: сохраняемыеПины.length,
         active: состояние.pickerActive,
       });
     } catch {
@@ -1387,13 +1636,14 @@
     saveTimer = setTimeout(() => {
       try {
         const ключ = ключСтраницы();
-        if (состояние.pins.length === 0) {
+        const дляСохранения = состояние.pins.filter((p) => !p.isDraft || пинИмеетПравки(p));
+        if (дляСохранения.length === 0) {
           api.storage.local.remove(ключ);
         } else {
           api.storage.local.set({
             [ключ]: {
               nextPinId: состояние.nextPinId,
-              pins: состояние.pins.map((пин) => ({
+              pins: дляСохранения.map((пин) => ({
                 id: пин.id,
                 selector: пин.selector,
                 meta: пин.meta,
@@ -1434,6 +1684,14 @@
           состояние.treeOpen = сохранённыеНастройки.treeOpen;
           if (treeCtrl) treeCtrl.setOpen(состояние.treeOpen);
         }
+        if (сохранённыеНастройки.panelSize && typeof сохранённыеНастройки.panelSize === 'object') {
+          const w = Number(сохранённыеНастройки.panelSize.width);
+          const h = Number(сохранённыеНастройки.panelSize.height);
+          состояние.panelSize = {
+            width: Number.isFinite(w) && w >= 300 ? w : null,
+            height: Number.isFinite(h) && h >= 260 ? h : null,
+          };
+        }
       }
 
       const ключ = ключСтраницы();
@@ -1442,20 +1700,26 @@
       if (!сохранённое || !Array.isArray(сохранённое.pins)) return;
 
       состояние.nextPinId = Number(сохранённое.nextPinId) || 1;
-      состояние.pins = сохранённое.pins.map((сырой) => {
-        let элемент = null;
-        try {
-          элемент = document.querySelector(сырой.selector);
-        } catch {
-          элемент = null;
-        }
-        return {
-          ...сырой,
-          element: элемент,
-          styleChanges: сырой.styleChanges || {},
-          inlineBefore: сырой.inlineBefore || (элемент ? helper.прочитатьInlineСтили(элемент) : {}),
-        };
-      });
+      состояние.pins = сохранённое.pins
+        .filter((сырой) => {
+          const hasComment = Boolean((сырой.comment || '').trim());
+          const hasStyles = сырой.styleChanges && Object.keys(сырой.styleChanges).length > 0;
+          return hasComment || hasStyles;
+        })
+        .map((сырой) => {
+          let элемент = null;
+          try {
+            элемент = document.querySelector(сырой.selector);
+          } catch {
+            элемент = null;
+          }
+          return {
+            ...сырой,
+            element: элемент,
+            styleChanges: сырой.styleChanges || {},
+            inlineBefore: сырой.inlineBefore || (элемент ? helper.прочитатьInlineСтили(элемент) : {}),
+          };
+        });
 
       for (const пин of состояние.pins) {
         применитьСтилиПина(пин);
@@ -1471,6 +1735,70 @@
       сохранитьИОбновитьМост();
       отрисоватьВсё();
     }
+  }
+
+  /**
+   * Клик по элементу в дереве DOM: не плодит пустые блоки.
+   * Если на узле уже есть пин — выбирает его; иначе переиспользует пустой черновик
+   * (или создаёт один черновик, который станет настоящим блоком после первой правки/комментария).
+   */
+  function инспектироватьЭлементИзДерева(элемент) {
+    if (!элемент || нашЭлемент(элемент)) return;
+
+    const существующий = состояние.pins.find((p) => элементПина(p) === элемент);
+    if (существующий) {
+      удалитьПустыеЧерновики(существующий.id);
+      состояние.selectedPinId = существующий.id;
+      состояние.activeTab = 'edit';
+      состояние.overlayVisible = true;
+      состояние.dockExpanded = true;
+      состояние.pickerActive = false;
+      скрытьHover();
+      сохранитьИОбновитьМост();
+      отрисоватьВсё();
+      return;
+    }
+
+    const активный = найтиПин(состояние.selectedPinId);
+    if (активный && активный.isDraft && !пинИмеетПравки(активный)) {
+      активный.element = элемент;
+      активный.selector = helper.построитьСелектор(элемент);
+      активный.meta = helper.метаданныеЭлемента(элемент);
+      активный.inlineBefore = helper.прочитатьInlineСтили(элемент);
+      активный.styleChanges = {};
+      состояние.activeTab = 'edit';
+      состояние.overlayVisible = true;
+      состояние.dockExpanded = true;
+      состояние.pickerActive = false;
+      скрытьHover();
+      поместитьПанельРядомСЭлементом(элемент);
+      сохранитьИОбновитьМост();
+      отрисоватьВсё();
+      return;
+    }
+
+    удалитьПустыеЧерновики();
+    const черновик = {
+      id: состояние.nextPinId++,
+      isDraft: true,
+      selector: helper.построитьСелектор(элемент),
+      meta: helper.метаданныеЭлемента(элемент),
+      comment: '',
+      styleChanges: {},
+      inlineBefore: helper.прочитатьInlineСтили(элемент),
+      element: элемент,
+      createdAt: new Date().toISOString(),
+    };
+    состояние.pins.push(черновик);
+    состояние.selectedPinId = черновик.id;
+    состояние.activeTab = 'edit';
+    состояние.overlayVisible = true;
+    состояние.dockExpanded = true;
+    состояние.pickerActive = false;
+    скрытьHover();
+    поместитьПанельРядомСЭлементом(элемент);
+    сохранитьИОбновитьМост();
+    отрисоватьВсё();
   }
 
   /** Создаёт новый пин (или фокусируется на существующем, если элемент уже отмечен). */
@@ -1535,6 +1863,10 @@
 
   /** Удаляет пин и восстанавливает исходные стили. */
   function удалитьПин(id) {
+    if (IS_SIDEBAR) {
+      отправитьКомандуИзСайдбара({ action: 'deletePin', pinId: id }, true);
+      return;
+    }
     const индекс = состояние.pins.findIndex((p) => p.id === id);
     if (индекс === -1) return;
     const пин = состояние.pins[индекс];
@@ -1549,8 +1881,28 @@
     отрисоватьВсё();
   }
 
+  /** Отправляет сигнал AI-агенту о готовности правок к применению. */
+  function запроситьПрименениеУАгента() {
+    if (IS_SIDEBAR) {
+      состояние.applyRequested = true;
+      состояние.applyRequestedAt = new Date().toISOString();
+      отправитьКомандуИзСайдбара({ action: 'requestApply' }, true);
+      показатьУведомление('Сигнал «Применить» отправлен агенту ✓');
+      return;
+    }
+    состояние.applyRequested = true;
+    состояние.applyRequestedAt = new Date().toISOString();
+    сохранитьИОбновитьМост();
+    отрисоватьВсё();
+    показатьУведомление('Сигнал «Применить» отправлен агенту ✓');
+  }
+
   /** Очищает все пины. */
   function очиститьВсеПины(восстанавливатьСтили = true) {
+    if (IS_SIDEBAR) {
+      отправитьКомандуИзСайдбара({ action: 'clearAll', restoreStyles: восстанавливатьСтили }, true);
+      return;
+    }
     if (восстанавливатьСтили) {
       for (const пин of состояние.pins) {
         восстановитьСтилиПина(пин);
@@ -1560,6 +1912,8 @@
     состояние.selectedPinId = null;
     состояние.nextPinId = 1;
     состояние.previewMode = 'modified';
+    состояние.applyRequested = false;
+    состояние.applyRequestedAt = null;
     сохранитьИОбновитьМост();
     отрисоватьВсё();
   }
@@ -1628,6 +1982,8 @@
       if (rect.width === 0 && rect.height === 0) continue;
 
       const selected = пин.id === состояние.selectedPinId;
+      const isEmptyDraft = Boolean(пин.isDraft && !пинИмеетПравки(пин));
+      if (isEmptyDraft && !selected) continue;
       const hasDiff = Object.keys(пин.styleChanges || {}).length > 0;
 
       const outline = el('div', `pin-outline${selected ? ' selected' : ''}`);
@@ -1638,6 +1994,8 @@
       const computedRadius = getComputedStyle(элемент).borderRadius;
       if (computedRadius) outline.style.borderRadius = computedRadius;
       pinLayer.appendChild(outline);
+
+      if (isEmptyDraft) continue;
 
       const badge = el('div', `pin-badge${selected ? ' selected' : ''}${hasDiff ? ' has-diff' : ''}`, String(пин.id));
       const bx = Math.max(14, Math.min(rect.left + 8, window.innerWidth - 14));
@@ -1687,9 +2045,11 @@
     показатьУведомление('JSON сохранён в файл');
   }
 
-  /** Отрисовывает компактный док в правом нижнем углу. */
+  /** Отрисовывает компактный док в правом нижнем углу (скрывается, когда открыт Firefox Sidebar). */
   function отрисоватьДок() {
     const показыватьДок =
+      !IS_SIDEBAR &&
+      !состояние.sidebarOpen &&
       состояние.overlayVisible &&
       (состояние.pickerActive || состояние.pins.length > 0 || состояние.dockExpanded);
 
@@ -1703,11 +2063,22 @@
 
     const btnPick = el(
       'button',
-      `btn${состояние.pickerActive ? ' btn-primary' : ''}`,
+      `btn btn-pick-bright${состояние.pickerActive ? ' active' : ''}`,
       состояние.pickerActive ? '● Выбираю… (Esc)' : '+ Выбрать блок'
     );
     btnPick.addEventListener('click', () => переключательПикера());
     dockEl.appendChild(btnPick);
+
+    if (состояние.pins.some((p) => пинИмеетПравки(p))) {
+      const btnApply = el(
+        'button',
+        `btn btn-apply-agent${состояние.applyRequested ? ' pending' : ''}`,
+        состояние.applyRequested ? '⏳ Жду агента…' : '✓ Применить'
+      );
+      btnApply.title = 'Отправить AI-агенту сигнал считать и применить правки';
+      btnApply.addEventListener('click', () => запроситьПрименениеУАгента());
+      dockEl.appendChild(btnApply);
+    }
 
     if (состояние.pins.length > 0) {
       const btnList = el('button', 'btn btn-accent', `Правки: ${состояние.pins.length}`);
@@ -1765,7 +2136,7 @@
 
   /** Создаёт строку контроля одного CSS-свойства. */
   function создатьКонтролСвойства(пин, элемент, контрол) {
-    const computed = getComputedStyle(элемент);
+    const computed = прочитатьСтили(элемент);
     const prop = контрол.prop;
     const isChanged = Boolean(пин.styleChanges && prop in пин.styleChanges);
     const текущееЗначение = isChanged
@@ -1774,6 +2145,7 @@
 
     const row = el('div', 'control-row');
     const label = el('span', `control-label${isChanged ? ' changed' : ''}`);
+    label.title = контрол.label;
     label.title = `${контрол.label} (${prop})`;
     if (isChanged) label.appendChild(el('span', 'changed-dot'));
     label.appendChild(document.createTextNode(контрол.label));
@@ -2004,6 +2376,7 @@
         text.value = range.value;
         установитьСвойствоПина(пин, prop, range.value);
         обновитьМеткуИзменения(label, inline, пин, prop);
+        обновитьБлокDiffВПанели(пин);
       });
       text.addEventListener('change', () => {
         установитьСвойствоПина(пин, prop, text.value);
@@ -2034,6 +2407,7 @@
       text.value = value;
       установитьСвойствоПина(пин, prop, value);
       обновитьМеткуИзменения(label, inline, пин, prop);
+      обновитьБлокDiffВПанели(пин);
     });
     text.addEventListener('change', () => {
       let v = text.value.trim();
@@ -2045,8 +2419,10 @@
     inline.append(range, text, actions);
 
     // Честная подсказка для font-size, если дочерние теги задают свой размер и не наследуют родительский
-    if (prop === 'font-size' && helper.найтиВложенныеПеребивающиеFontSize) {
-      const перебивающие = helper.найтиВложенныеПеребивающиеFontSize(элемент);
+    if (prop === 'font-size' && (элемент._isVirtual || helper.найтиВложенныеПеребивающиеFontSize)) {
+      const перебивающие = элемент._isVirtual
+        ? (элемент._overridingFonts || [])
+        : helper.найтиВложенныеПеребивающиеFontSize(элемент);
       if (перебивающие.length > 0) {
         const hint = el('div', 'font-hint');
         hint.appendChild(
@@ -2061,7 +2437,11 @@
           const btn = el('button', 'btn btn-sm', `${item.label} (${item.fontSize})`);
           btn.title = 'Переключить выбор на этот вложенный элемент';
           btn.addEventListener('click', () => {
-            сменитьЭлементПина(пин, item.element);
+            if (IS_SIDEBAR && item.selector) {
+              отправитьКомандуИзСайдбара({ action: 'selectSelector', pinId: пин.id, selector: item.selector }, true);
+            } else if (item.element) {
+              сменитьЭлементПина(пин, item.element);
+            }
           });
           chips.appendChild(btn);
         }
@@ -2112,50 +2492,75 @@
     }
   }
 
-  /** Перерисовывает компактную сводку diff в верхней части вкладки "Правки" без сброса фокуса и скролла. */
+  /** Перерисовывает секцию "Изменения" без сброса фокуса и без прыжков прокрутки. */
   function обновитьБлокDiffВПанели(пин) {
     const body = panelEl.querySelector('.panel-body');
     if (!body) return;
-    let diffBox = body.querySelector('.diff-summary');
-    const keys = Object.keys(пин.styleChanges || {});
-    if (keys.length === 0) {
-      if (diffBox) diffBox.remove();
-      return;
-    }
-    const newDiff = создатьБлокDiff(пин);
-    if (diffBox) {
-      diffBox.replaceWith(newDiff);
+    const prevGroup = body.querySelector('.diff-group');
+    const prevScroll = prevGroup ? (prevGroup.querySelector('.diff-summary')?.scrollTop || 0) : 0;
+    const newGroup = создатьБлокDiff(пин);
+    if (prevGroup) {
+      prevGroup.replaceWith(newGroup);
     } else {
       const commentBox = body.querySelector('.comment-box');
       if (commentBox && commentBox.nextSibling) {
-        body.insertBefore(newDiff, commentBox.nextSibling);
+        body.insertBefore(newGroup, commentBox.nextSibling);
       } else {
-        body.insertBefore(newDiff, body.firstChild);
+        body.insertBefore(newGroup, body.firstChild);
       }
     }
+    const newScrollEl = newGroup.querySelector('.diff-summary');
+    if (newScrollEl) newScrollEl.scrollTop = prevScroll;
   }
 
-  /** Создаёт DOM-узел сводки изменённых CSS-свойств. */
+  /** Создаёт сворачиваемую прокручиваемую секцию "Изменения". */
   function создатьБлокDiff(пин) {
-    const diffBox = el('div', 'diff-summary');
-    for (const prop of Object.keys(пин.styleChanges || {})) {
-      const diff = пин.styleChanges[prop];
-      const row = el('div', 'diff-row');
-      const left = el('span', '', `${prop}: `);
-      left.style.overflow = 'hidden';
-      left.style.textOverflow = 'ellipsis';
-      left.appendChild(el('span', 'diff-from', diff.from || '—'));
-      left.appendChild(document.createTextNode(' → '));
-      left.appendChild(el('span', 'diff-to', diff.to));
-      row.appendChild(left);
+    const keys = Object.keys(пин.styleChanges || {});
+    const group = el('div', 'group diff-group');
+    const collapsed = Boolean(состояние.collapsedGroups['diff']);
 
-      const rm = el('button', 'btn btn-sm btn-icon', '×');
-      rm.title = `Убрать правку ${prop}`;
-      rm.addEventListener('click', () => сброситьСвойствоПина(пин, prop));
-      row.appendChild(rm);
-      diffBox.appendChild(row);
+    const header = el('button', 'group-header');
+    header.type = 'button';
+    const titleSpan = el('span', '');
+    titleSpan.appendChild(document.createTextNode('Изменения'));
+    if (keys.length > 0) {
+      titleSpan.appendChild(el('span', 'diff-count-badge', String(keys.length)));
     }
-    return diffBox;
+    header.appendChild(titleSpan);
+    header.appendChild(el('span', '', collapsed ? '▸' : '▾'));
+    header.addEventListener('click', () => {
+      состояние.collapsedGroups['diff'] = !collapsed;
+      обновитьБлокDiffВПанели(пин);
+    });
+    group.appendChild(header);
+
+    if (!collapsed) {
+      const diffBox = el('div', 'diff-summary');
+      if (keys.length === 0) {
+        diffBox.appendChild(el('div', 'diff-empty', 'Пока нет изменённых стилей'));
+      } else {
+        for (const prop of keys) {
+          const diff = пин.styleChanges[prop];
+          const row = el('div', 'diff-row');
+          const left = el('span', '', `${prop}: `);
+          left.style.overflow = 'hidden';
+          left.style.textOverflow = 'ellipsis';
+          left.appendChild(el('span', 'diff-from', diff.from || '—'));
+          left.appendChild(document.createTextNode(' → '));
+          left.appendChild(el('span', 'diff-to', diff.to));
+          row.appendChild(left);
+
+          const rm = el('button', 'btn btn-sm btn-icon', '×');
+          rm.title = `Убрать правку ${prop}`;
+          rm.addEventListener('click', () => сброситьСвойствоПина(пин, prop));
+          row.appendChild(rm);
+          diffBox.appendChild(row);
+        }
+      }
+      group.appendChild(diffBox);
+    }
+
+    return group;
   }
 
   /** Отрисовывает содержимое вкладки "Правки". */
@@ -2175,7 +2580,15 @@
     textarea.value = пин.comment || '';
     textarea.addEventListener('input', () => {
       пин.comment = textarea.value;
-      сохранитьИОбновитьМост();
+      if (пин.isDraft && пинИмеетПравки(пин)) {
+        пин.isDraft = false;
+        if (treeCtrl) treeCtrl.refresh();
+      }
+      if (IS_SIDEBAR) {
+        отправитьКомандуИзСайдбара({ action: 'setComment', pinId: пин.id, value: textarea.value }, false);
+      } else {
+        сохранитьИОбновитьМост();
+      }
     });
     commentBox.appendChild(lbl);
     commentBox.appendChild(textarea);
@@ -2186,20 +2599,17 @@
       return;
     }
 
-    // Сводка diff
-    const изменённыеКлючи = Object.keys(пин.styleChanges || {});
-    if (изменённыеКлючи.length > 0) {
-      body.appendChild(создатьБлокDiff(пин));
-    }
+    // Сворачиваемая и прокручиваемая секция "Изменения" (всегда на месте, чтобы не прыгал скролл)
+    body.appendChild(создатьБлокDiff(пин));
 
     // Автоматическая секция сетки Flexbox / Grid (показывается только если задана на элементе)
-    const displayVal = getComputedStyle(элемент).display;
+    const displayVal = прочитатьСтили(элемент).display;
     const isFlex = displayVal === 'flex' || displayVal === 'inline-flex';
     const isGrid = displayVal === 'grid' || displayVal === 'inline-grid';
 
     // Автоматическая секция для дочернего элемента Flex / Grid (проверяем display родителя)
-    const parentEl = элемент.parentElement;
-    const parentDisplay = parentEl ? getComputedStyle(parentEl).display : '';
+    const parentEl = элемент._isVirtual ? null : элемент.parentElement;
+    const parentDisplay = элемент._isVirtual ? (элемент._parentDisplay || '') : (parentEl ? getComputedStyle(parentEl).display : '');
     const isFlexItem = parentDisplay === 'flex' || parentDisplay === 'inline-flex';
     const isGridItem = parentDisplay === 'grid' || parentDisplay === 'inline-grid';
 
@@ -2305,7 +2715,7 @@
         const shContent = el('div', 'group-content');
         const currentShadow = shChanged
           ? пин.styleChanges['box-shadow'].to
-          : getComputedStyle(элемент).boxShadow;
+          : прочитатьСтили(элемент).boxShadow;
         const editorEl = shadowEditor.createEditor({
           shadowRoot: shadow,
           initialValue: currentShadow,
@@ -2338,7 +2748,9 @@
 
     if (состояние.showPageStyles) {
       const content = el('div', 'group-content');
-      const заданные = helper.получитьЗаданныеСтилиЭлемента(элемент, пин.inlineBefore);
+      const заданные = элемент._isVirtual
+        ? (элемент._pageStyles || [])
+        : helper.получитьЗаданныеСтилиЭлемента(элемент, пин.inlineBefore);
       if (заданные.length === 0) {
         content.appendChild(el('div', 'pin-item-meta', 'Дополнительных локальных CSS-правил не найдено.'));
       } else {
@@ -2370,17 +2782,22 @@
 
   /** Отрисовывает вкладку списка всех пинов. */
   function отрисоватьВкладкуСписок(body) {
-    if (состояние.pins.length === 0) {
-      body.appendChild(el('div', 'empty-state', 'Пока нет ни одного выделенного блока.'));
+    const реальныеПины = состояние.pins.filter((p) => !p.isDraft || пинИмеетПравки(p));
+    if (реальныеПины.length === 0) {
+      body.appendChild(el('div', 'empty-state', 'Пока нет ни одного изменённого блока.'));
       return;
     }
 
-    for (const пин of состояние.pins) {
+    for (const пин of реальныеПины) {
       const selected = пин.id === состояние.selectedPinId;
       const item = el('div', `pin-item${selected ? ' selected' : ''}`);
       item.addEventListener('click', () => {
         состояние.selectedPinId = пин.id;
         состояние.activeTab = 'edit';
+        if (IS_SIDEBAR) {
+          отправитьКомандуИзСайдбара({ action: 'selectPin', id: пин.id }, true);
+          return;
+        }
         const элемент = элементПина(пин);
         if (элемент) {
           элемент.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2455,7 +2872,7 @@
     hint.style.whiteSpace = 'normal';
     wrap.appendChild(hint);
 
-    const pre = el('pre', 'export-pre', JSON.stringify(построитьЭкспорт(), null, 2));
+    const pre = el('pre', 'export-pre', IS_SIDEBAR && состояние._sidebarExportJson ? состояние._sidebarExportJson : JSON.stringify(построитьЭкспорт(), null, 2));
     wrap.appendChild(pre);
     body.appendChild(wrap);
   }
@@ -2592,12 +3009,16 @@
     }
 
     // Быстрый переключатель левого дерева DOM прямо с рейла
-    if (treeCtrl) {
+    if (treeCtrl || IS_SIDEBAR) {
       const bTree = el('button', `rail-btn${состояние.treeOpen ? ' active' : ''}`);
       bTree.type = 'button';
       bTree.title = состояние.treeOpen ? 'Свернуть дерево DOM' : 'Открыть дерево DOM';
       bTree.appendChild(создатьSvgИконку(['M3 5h6v4H3z', 'M15 5h6v4h-6z', 'M15 15h6v4h-6z', 'M6 9v8h9', 'M9 7h6']));
       bTree.addEventListener('click', () => {
+        if (IS_SIDEBAR) {
+          отправитьКомандуИзСайдбара({ action: 'toggleTree' }, true);
+          return;
+        }
         состояние.treeOpen = !состояние.treeOpen;
         treeCtrl.setOpen(состояние.treeOpen);
         сохранитьНастройки();
@@ -2627,9 +3048,11 @@
 
   /** Перерисовывает основную плавающую панель. */
   function отрисоватьПанель() {
-    const показывать =
-      состояние.overlayVisible &&
-      (состояние.pins.length > 0 || (состояние.dockExpanded && состояние.activeTab !== 'edit'));
+    const показывать = IS_SIDEBAR
+      ? true
+      : состояние.overlayVisible &&
+        !состояние.sidebarOpen &&
+        (состояние.pins.length > 0 || (состояние.dockExpanded && состояние.activeTab !== 'edit'));
 
     if (!показывать) {
       if (colorPicker) colorPicker.closeActivePopover();
@@ -2652,17 +3075,32 @@
     const savedScrollTop = sameContext ? prevBody.scrollTop : 0;
 
     panelEl.classList.remove('hidden');
-    const panelWidth = состояние.layout === 'studio' ? 368 : 340;
-    if (состояние.panelPos.x === null || состояние.panelPos.y === null) {
-      состояние.panelPos = {
-        x: Math.max(16, window.innerWidth - panelWidth - 16),
-        y: 16,
-      };
+    panelEl.classList.toggle('collapsed', !IS_SIDEBAR && состояние.panelCollapsed);
+    if (!IS_SIDEBAR) {
+      const defaultWidth = состояние.layout === 'studio' ? 368 : 340;
+      const panelWidth = состояние.panelSize.width
+        ? Math.max(300, Math.min(состояние.panelSize.width, Math.max(300, window.innerWidth - 16)))
+        : defaultWidth;
+      if (состояние.panelPos.x === null || состояние.panelPos.y === null) {
+        состояние.panelPos = {
+          x: Math.max(16, window.innerWidth - panelWidth - 16),
+          y: 16,
+        };
+      }
+      const clampedX = Math.max(8, Math.min(состояние.panelPos.x, Math.max(8, window.innerWidth - panelWidth - 8)));
+      const clampedY = Math.max(8, Math.min(состояние.panelPos.y, Math.max(8, window.innerHeight - 120)));
+      panelEl.style.left = `${clampedX}px`;
+      panelEl.style.top = `${clampedY}px`;
+      panelEl.style.width = `${panelWidth}px`;
+      if (состояние.panelSize.height) {
+        const clampedH = Math.max(260, Math.min(состояние.panelSize.height, Math.max(260, window.innerHeight - clampedY - 8)));
+        panelEl.style.height = `${clampedH}px`;
+        panelEl.style.maxHeight = 'none';
+      } else {
+        panelEl.style.height = '';
+        panelEl.style.maxHeight = '';
+      }
     }
-    const clampedX = Math.max(8, Math.min(состояние.panelPos.x, Math.max(8, window.innerWidth - panelWidth - 8)));
-    const clampedY = Math.max(8, Math.min(состояние.panelPos.y, Math.max(8, window.innerHeight - 120)));
-    panelEl.style.left = `${clampedX}px`;
-    panelEl.style.top = `${clampedY}px`;
 
     panelEl.textContent = '';
 
@@ -2672,12 +3110,73 @@
     const header = el('div', 'panel-header');
     const titleWrap = el('div', 'panel-title');
     if (пин) {
-      titleWrap.appendChild(el('span', 'panel-title-badge', `#${пин.id}`));
-      const sel = el('span', 'panel-selector', helper.краткаяПодписьЭлемента(элементПина(пин)) || пин.selector);
-      sel.title = пин.selector;
-      titleWrap.appendChild(sel);
+      const isEmptyDraft = Boolean(пин.isDraft && !пинИмеетПравки(пин));
+      const badge = el('span', 'panel-title-badge', isEmptyDraft ? '•' : `#${пин.id}`);
+      if (isEmptyDraft) {
+        badge.style.opacity = '0.65';
+        badge.title = 'Просмотр элемента (блок создастся после первой правки или комментария)';
+      }
+      titleWrap.appendChild(badge);
+
+      const elNode = элементПина(пин);
+      const shortText = (elNode && elNode._isVirtual ? elNode._shortLabel : helper.краткаяПодписьЭлемента(elNode)) || пин.selector;
+      const modifiedPins = состояние.pins.filter((p) => пинИмеетПравки(p));
+
+      const pinSelect = el('select', 'header-pin-select');
+      pinSelect.title = 'Переключиться на любой изменённый блок';
+      pinSelect.addEventListener('mousedown', (e) => e.stopPropagation());
+      pinSelect.addEventListener('click', (e) => e.stopPropagation());
+
+      if (!пинИмеетПравки(пин)) {
+        const curOpt = el('option', '', `${shortText} (без правок)`);
+        curOpt.value = String(пин.id);
+        curOpt.selected = true;
+        pinSelect.appendChild(curOpt);
+      }
+
+      if (modifiedPins.length > 0) {
+        for (const mp of modifiedPins) {
+          const mpNode = элементПина(mp);
+          const mpLabel = (mpNode && mpNode._isVirtual ? mpNode._shortLabel : helper.краткаяПодписьЭлемента(mpNode)) || mp.selector;
+          const cssCount = Object.keys(mp.styleChanges || {}).length;
+          const parts = [];
+          if (cssCount > 0) parts.push(`${cssCount} CSS`);
+          if ((mp.comment || '').trim()) parts.push('коммент');
+          const opt = el('option', '', `#${mp.id} ${mpLabel}${parts.length ? ` (${parts.join(', ')})` : ''}`);
+          opt.value = String(mp.id);
+          if (mp.id === пин.id) opt.selected = true;
+          pinSelect.appendChild(opt);
+        }
+      } else if (пинИмеетПравки(пин)) {
+        const curOpt = el('option', '', `#${пин.id} ${shortText}`);
+        curOpt.value = String(пин.id);
+        curOpt.selected = true;
+        pinSelect.appendChild(curOpt);
+      }
+
+      pinSelect.addEventListener('change', () => {
+        const targetId = Number(pinSelect.value);
+        if (!targetId || targetId === пин.id) return;
+        состояние.selectedPinId = targetId;
+        состояние.activeTab = 'edit';
+        if (IS_SIDEBAR) {
+          отправитьКомандуИзСайдбара({ action: 'selectPin', id: targetId }, true);
+          return;
+        }
+        удалитьПустыеЧерновики(targetId);
+        const targetPin = найтиПин(targetId);
+        const targetEl = targetPin ? элементПина(targetPin) : null;
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => обновитьПозицииМаркеров(), 350);
+        }
+        сохранитьИОбновитьМост();
+        отрисоватьВсё();
+      });
+
+      titleWrap.appendChild(pinSelect);
     } else {
-      titleWrap.appendChild(el('span', '', 'MCP Design Studio'));
+      titleWrap.appendChild(el('span', '', 'MCP Дизайн студия АО'));
     }
     header.appendChild(titleWrap);
 
@@ -2688,20 +3187,24 @@
       e.stopPropagation();
       переключательПикера();
     });
-    const btnClose = el('button', 'btn btn-sm btn-icon', '—');
-    btnClose.title = 'Свернуть панель';
-    btnClose.addEventListener('click', (e) => {
+    const btnCollapse = el('button', 'btn btn-sm btn-icon btn-collapse', состояние.panelCollapsed ? '▢' : '—');
+    btnCollapse.title = состояние.panelCollapsed ? 'Развернуть панель' : 'Свернуть в полоску (заголовок)';
+    btnCollapse.addEventListener('click', (e) => {
       e.stopPropagation();
-      состояние.overlayVisible = false;
-      состояние.pickerActive = false;
-      скрытьHover();
-      сохранитьИОбновитьМост();
-      отрисоватьВсё();
+      состояние.panelCollapsed = !состояние.panelCollapsed;
+      отрисоватьПанель();
     });
+    if (!IS_SIDEBAR) {
+      header.addEventListener('dblclick', (e) => {
+        if (e.target.closest('button')) return;
+        состояние.panelCollapsed = !состояние.panelCollapsed;
+        отрисоватьПанель();
+      });
+    }
     headerBtns.appendChild(btnPick);
-    headerBtns.appendChild(btnClose);
+    headerBtns.appendChild(btnCollapse);
     header.appendChild(headerBtns);
-    включитьПеретаскивание(header);
+    if (!IS_SIDEBAR) включитьПеретаскивание(header);
     mainCol.appendChild(header);
 
     // Навигация родитель / потомок + размеры
@@ -2709,16 +3212,26 @@
       const элемент = элементПина(пин);
       const nav = el('div', 'panel-nav');
       const btnParent = el('button', 'btn btn-sm', '↑ Родитель');
-      btnParent.disabled = !элемент || !элемент.parentElement || элемент.parentElement === document.documentElement;
+      btnParent.disabled = элемент && элемент._isVirtual
+        ? !элемент._canGoParent
+        : (!элемент || !элемент.parentElement || элемент.parentElement === document.documentElement);
       btnParent.addEventListener('click', () => {
-        if (элемент && элемент.parentElement) сменитьЭлементПина(пин, элемент.parentElement);
+        if (IS_SIDEBAR) {
+          отправитьКомандуИзСайдбара({ action: 'selectParent', pinId: пин.id }, true);
+        } else if (элемент && элемент.parentElement) {
+          сменитьЭлементПина(пин, элемент.parentElement);
+        }
       });
 
       const btnChild = el('button', 'btn btn-sm', '↓ Внутрь');
-      const первыйРебёнок = элемент ? Array.from(элемент.children).find((c) => !нашЭлемент(c)) : null;
-      btnChild.disabled = !первыйРебёнок;
+      const первыйРебёнок = элемент && !элемент._isVirtual ? Array.from(элемент.children).find((c) => !нашЭлемент(c)) : null;
+      btnChild.disabled = элемент && элемент._isVirtual ? !элемент._canGoChild : !первыйРебёнок;
       btnChild.addEventListener('click', () => {
-        if (первыйРебёнок) сменитьЭлементПина(пин, первыйРебёнок);
+        if (IS_SIDEBAR) {
+          отправитьКомандуИзСайдбара({ action: 'selectChild', pinId: пин.id }, true);
+        } else if (первыйРебёнок) {
+          сменитьЭлементПина(пин, первыйРебёнок);
+        }
       });
 
       nav.appendChild(btnParent);
@@ -2783,8 +3296,71 @@
       mainCol.appendChild(footer);
     }
 
+    // Нижняя панель действий (док) внутри боковой панели Firefox
+    if (IS_SIDEBAR) {
+      const sDock = el('div', 'sidebar-dock');
+      const bPick = el(
+        'button',
+        `btn btn-pick-bright${состояние.pickerActive ? ' active' : ''}`,
+        состояние.pickerActive ? '● Выбираю… (Esc)' : '+ Выбрать блок'
+      );
+      bPick.addEventListener('click', () => переключательПикера());
+      sDock.appendChild(bPick);
+
+      if (состояние.pins.some((p) => пинИмеетПравки(p))) {
+        const bApply = el(
+          'button',
+          `btn btn-apply-agent${состояние.applyRequested ? ' pending' : ''}`,
+          состояние.applyRequested ? '⏳ Жду агента…' : '✓ Применить'
+        );
+        bApply.title = 'Отправить AI-агенту сигнал считать и применить правки';
+        bApply.addEventListener('click', () => запроситьПрименениеУАгента());
+        sDock.appendChild(bApply);
+      }
+
+      if (состояние.pins.length > 0) {
+        const bList = el('button', 'btn btn-accent', `Правки: ${состояние.pins.length}`);
+        bList.addEventListener('click', () => {
+          состояние.activeTab = состояние.activeTab === 'list' ? 'edit' : 'list';
+          отрисоватьПанель();
+        });
+        sDock.appendChild(bList);
+
+        const bPrev = el('button', 'btn', состояние.previewMode === 'original' ? 'Показ: ДО' : 'Показ: ПОСЛЕ');
+        bPrev.title = 'Переключить просмотр страницы ДО / ПОСЛЕ правок';
+        bPrev.addEventListener('click', () => {
+          отправитьКомандуИзСайдбара({ action: 'togglePreview' }, true);
+        });
+        sDock.appendChild(bPrev);
+
+        const bCopy = el('button', 'btn', 'Копировать');
+        bCopy.title = 'Скопировать JSON со всеми правками';
+        bCopy.addEventListener('click', () => {
+          const jsonText = состояние._sidebarExportJson || JSON.stringify(построитьЭкспорт(), null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(jsonText).then(() => показатьУведомление('JSON скопирован в буфер')).catch(() => {});
+          }
+        });
+        sDock.appendChild(bCopy);
+      }
+
+      const bEye = el('button', 'btn btn-icon', состояние.overlayVisible ? '✕' : '👁');
+      bEye.title = состояние.overlayVisible ? 'Скрыть метки на странице (Alt+Shift+H)' : 'Показать метки на странице';
+      bEye.addEventListener('click', () => {
+        отправитьКомандуИзСайдбара({ action: 'toggleOverlay' }, true);
+      });
+      sDock.appendChild(bEye);
+
+      mainCol.appendChild(sDock);
+    }
+
     panelEl.appendChild(mainCol);
     panelEl.appendChild(создатьБоковойРейл());
+
+    const resizeHandle = el('div', 'panel-resize-bl');
+    resizeHandle.title = 'Потяни, чтобы изменить размер панели (двойной клик — сброс)';
+    включитьИзменениеРазмера(resizeHandle);
+    panelEl.appendChild(resizeHandle);
   }
 
   function отрисоватьВсё() {
@@ -2797,6 +3373,59 @@
       const activePin = найтиПин(состояние.selectedPinId);
       treeCtrl.focusElement(activePin ? элементПина(activePin) : null);
     }
+  }
+
+  /** Изменение размера панели за нижний левый угол (правый и верхний края остаются на месте). */
+  function включитьИзменениеРазмера(handle) {
+    handle.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const rect = panelEl.getBoundingClientRect();
+      const defaultWidth = состояние.layout === 'studio' ? 368 : 340;
+      состояние.panelSize = { width: null, height: null };
+      состояние.panelPos.x = Math.max(8, Math.round(rect.right - defaultWidth));
+      сохранитьНастройки();
+      отрисоватьПанель();
+    });
+
+    handle.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const rect = panelEl.getBoundingClientRect();
+      const origRight = rect.right;
+      const origTop = rect.top;
+      const origWidth = rect.width;
+      const origHeight = rect.height;
+
+      const onMove = (ev) => {
+        const minW = 300;
+        const maxW = Math.max(minW, Math.min(920, origRight - 8));
+        const newW = Math.round(Math.max(minW, Math.min(origWidth + (startX - ev.clientX), maxW)));
+        const newLeft = Math.round(origRight - newW);
+
+        const minH = 260;
+        const maxH = Math.max(minH, window.innerHeight - origTop - 8);
+        const newH = Math.round(Math.max(minH, Math.min(origHeight + (ev.clientY - startY), maxH)));
+
+        состояние.panelPos = { x: newLeft, y: Math.round(origTop) };
+        состояние.panelSize = { width: newW, height: newH };
+        panelEl.style.left = `${newLeft}px`;
+        panelEl.style.width = `${newW}px`;
+        panelEl.style.height = `${newH}px`;
+        panelEl.style.maxHeight = 'none';
+      };
+
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove, true);
+        window.removeEventListener('mouseup', onUp, true);
+        сохранитьНастройки();
+      };
+
+      window.addEventListener('mousemove', onMove, true);
+      window.addEventListener('mouseup', onUp, true);
+    });
   }
 
   /** Перетаскивание панели за шапку. */
@@ -2829,6 +3458,10 @@
 
   /** Включает/выключает режим выбора элементов. */
   function переключательПикера(принудительно) {
+    if (IS_SIDEBAR) {
+      отправитьКомандуИзСайдбара({ action: 'togglePicker', force: typeof принудительно === 'boolean' ? принудительно : undefined }, true);
+      return;
+    }
     состояние.pickerActive = typeof принудительно === 'boolean' ? принудительно : !состояние.pickerActive;
     if (состояние.pickerActive) {
       состояние.overlayVisible = true;
@@ -2916,11 +3549,183 @@
   window.addEventListener('scroll', запланироватьПерерисовкуМаркеров, true);
   window.addEventListener('resize', запланироватьПерерисовкуМаркеров);
 
-  /** Команды от background.js (клик по иконке расширения, горячие клавиши). */
+  /** Собирает полный снимок состояния для Firefox Sidebar (тот же UI, что и в плавающей панели). */
+  function собратьСнимокДляСайдбара() {
+    const allProps = new Set([
+      'display', 'flex-direction', 'justify-content', 'align-items', 'flex-wrap', 'gap',
+      'grid-template-columns', 'grid-template-rows', 'justify-items', 'align-content',
+      'grid-auto-flow', 'row-gap', 'column-gap', 'flex-grow', 'flex-shrink', 'flex-basis',
+      'align-self', 'order', 'grid-column', 'grid-row', 'background-image', 'box-shadow',
+    ]);
+    for (const группа of helper.ГРУППЫ_СТИЛЕЙ || []) {
+      for (const к of группа.controls || []) {
+        allProps.add(к.prop);
+        if (к.subProps) for (const sp of к.subProps) allProps.add(sp.prop);
+      }
+    }
+    for (const arr of [helper.КОНТРОЛЫ_FLEX, helper.КОНТРОЛЫ_GRID, helper.КОНТРОЛЫ_FLEX_ITEM, helper.КОНТРОЛЫ_GRID_ITEM]) {
+      for (const к of arr || []) allProps.add(к.prop);
+    }
+
+    const activeId = состояние.selectedPinId ?? (состояние.pins[0] ? состояние.pins[0].id : null);
+    const pinsSnap = состояние.pins.map((p) => {
+      const elNode = элементПина(p);
+      const isSelected = p.id === activeId;
+      const computedMap = {};
+      let parentDisplay = '';
+      let rectObj = { width: 0, height: 0, left: 0, top: 0 };
+      let canGoParent = false;
+      let canGoChild = false;
+      let overriding = [];
+      let pageStyles = [];
+
+      if (isSelected && elNode) {
+        const computed = getComputedStyle(elNode);
+        for (const prop of allProps) {
+          computedMap[prop] = computed.getPropertyValue(prop).trim();
+        }
+        const rect = elNode.getBoundingClientRect();
+        rectObj = { width: rect.width, height: rect.height, left: rect.left, top: rect.top };
+        const parentComputed = elNode.parentElement ? getComputedStyle(elNode.parentElement) : null;
+        parentDisplay = parentComputed ? parentComputed.display : '';
+        const firstChild = Array.from(elNode.children).find((c) => !нашЭлемент(c));
+        canGoParent = Boolean(elNode.parentElement && elNode.parentElement !== document.documentElement);
+        canGoChild = Boolean(firstChild);
+        overriding = helper.найтиВложенныеПеребивающиеFontSize
+          ? helper.найтиВложенныеПеребивающиеFontSize(elNode).map((item) => ({
+              label: item.label,
+              fontSize: item.fontSize,
+              selector: helper.построитьСелектор(item.element),
+            }))
+          : [];
+        pageStyles = состояние.showPageStyles && helper.получитьЗаданныеСтилиЭлемента
+          ? helper.получитьЗаданныеСтилиЭлемента(elNode, p.inlineBefore).slice(0, 40)
+          : [];
+      }
+      return {
+        id: p.id,
+        isDraft: Boolean(p.isDraft),
+        selector: p.selector,
+        meta: p.meta,
+        comment: p.comment || '',
+        styleChanges: p.styleChanges || {},
+        inlineBefore: p.inlineBefore || {},
+        createdAt: p.createdAt,
+        _shortLabel: helper.краткаяПодписьЭлемента(elNode) || p.selector,
+        _computed: computedMap,
+        _parentDisplay: parentDisplay,
+        _rect: rectObj,
+        _canGoParent: canGoParent,
+        _canGoChild: canGoChild,
+        _overridingFonts: overriding,
+        _pageStyles: pageStyles,
+      };
+    });
+
+    return {
+      pickerActive: состояние.pickerActive,
+      overlayVisible: состояние.overlayVisible,
+      previewMode: состояние.previewMode,
+      applyRequested: состояние.applyRequested,
+      applyRequestedAt: состояние.applyRequestedAt,
+      theme: состояние.theme,
+      layout: состояние.layout,
+      treeOpen: состояние.treeOpen,
+      selectedPinId: состояние.selectedPinId,
+      pins: pinsSnap,
+      exportJson: bridgeEl ? bridgeEl.textContent : JSON.stringify(построитьЭкспорт(), null, 2),
+    };
+  }
+
+  let sidebarTabId = null;
+  function применитьСнимокВСайдбаре(snap) {
+    if (!snap) return;
+    состояние.pickerActive = Boolean(snap.pickerActive);
+    состояние.overlayVisible = Boolean(snap.overlayVisible);
+    состояние.applyRequested = Boolean(snap.applyRequested);
+    состояние.applyRequestedAt = snap.applyRequestedAt || null;
+    if (snap.previewMode === 'original' || snap.previewMode === 'modified') {
+      состояние.previewMode = snap.previewMode;
+    }
+    состояние.treeOpen = Boolean(snap.treeOpen);
+    состояние.selectedPinId = snap.selectedPinId;
+    состояние._sidebarExportJson = snap.exportJson || '{}';
+    if (snap.theme && snap.theme !== состояние.theme) {
+      состояние.theme = snap.theme;
+      host.dataset.theme = snap.theme;
+    }
+    if (snap.layout && (snap.layout === 'studio' || snap.layout === 'cards')) {
+      состояние.layout = snap.layout;
+      host.dataset.layout = snap.layout;
+    }
+    состояние.pins = (snap.pins || []).map((p) => {
+      const virtualEl = {
+        _isVirtual: true,
+        _shortLabel: p._shortLabel,
+        _computed: p._computed || {},
+        _parentDisplay: p._parentDisplay || '',
+        _rect: p._rect || { width: 0, height: 0, left: 0, top: 0 },
+        _canGoParent: Boolean(p._canGoParent),
+        _canGoChild: Boolean(p._canGoChild),
+        _overridingFonts: p._overridingFonts || [],
+        _pageStyles: p._pageStyles || [],
+        getBoundingClientRect: () => p._rect || { width: 0, height: 0, left: 0, top: 0 },
+      };
+      return { ...p, _virtualEl: virtualEl };
+    });
+    отрисоватьПанель();
+  }
+
+  async function синхронизироватьСайдбар() {
+    try {
+      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+      sidebarTabId = tab && tab.id ? tab.id : null;
+      if (!sidebarTabId) return;
+      const snap = await api.tabs.sendMessage(sidebarTabId, { type: 'UI_ANNOTATOR_GET_STATE' });
+      применитьСнимокВСайдбаре(snap);
+    } catch {
+      состояние.pins = [];
+      состояние.selectedPinId = null;
+      отрисоватьПанель();
+    }
+  }
+
+  async function отправитьКомандуИзСайдбара(cmd, rerender = true) {
+    try {
+      if (!sidebarTabId) {
+        const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+        sidebarTabId = tab && tab.id ? tab.id : null;
+      }
+      if (!sidebarTabId) return;
+      const snap = await api.tabs.sendMessage(sidebarTabId, { type: 'UI_ANNOTATOR_SIDEBAR_CMD', cmd });
+      if (snap && rerender) применитьСнимокВСайдбаре(snap);
+      else if (snap) состояние._sidebarExportJson = snap.exportJson || состояние._sidebarExportJson;
+    } catch {
+      // ignore
+    }
+  }
+
+  /** Уведомляет открытый Firefox Sidebar об изменении состояния страницы (с защитой от эхо-цикла). */
+  let внутриКомандыСайдбара = false;
+  let sidebarNotifyTimer = null;
+  function уведомитьСайдбар() {
+    if (IS_SIDEBAR || !состояние.sidebarOpen || внутриКомандыСайдбара) return;
+    clearTimeout(sidebarNotifyTimer);
+    sidebarNotifyTimer = setTimeout(() => {
+      try {
+        api.runtime.sendMessage({ type: 'UI_ANNOTATOR_STATE_CHANGED' });
+      } catch {
+        // ignore
+      }
+    }, 60);
+  }
+
+  /** Команды от background.js и sidebar.js (клик по иконке, горячие клавиши, сайдбар). */
   api.runtime.onMessage.addListener((сообщение) => {
     if (!сообщение || !сообщение.type) return;
     if (сообщение.type === 'UI_ANNOTATOR_TOGGLE_PICKER') {
       переключательПикера();
+      уведомитьСайдбар();
     } else if (сообщение.type === 'UI_ANNOTATOR_TOGGLE_OVERLAY') {
       состояние.overlayVisible = !состояние.overlayVisible;
       if (!состояние.overlayVisible) {
@@ -2929,6 +3734,133 @@
       }
       сохранитьИОбновитьМост();
       отрисоватьВсё();
+      уведомитьСайдбар();
+    } else if (сообщение.type === 'UI_ANNOTATOR_SIDEBAR_STATE') {
+      состояние.sidebarOpen = Boolean(сообщение.open);
+      отрисоватьДок();
+      отрисоватьПанель();
+      return Promise.resolve({ ok: true });
+    } else if (сообщение.type === 'UI_ANNOTATOR_GET_STATE') {
+      состояние.sidebarOpen = true;
+      отрисоватьДок();
+      отрисоватьПанель();
+      return Promise.resolve(собратьСнимокДляСайдбара());
+    } else if (сообщение.type === 'UI_ANNOTATOR_SIDEBAR_CMD') {
+      const cmd = сообщение.cmd || {};
+      const пин = найтиПин(cmd.pinId != null ? Number(cmd.pinId) : состояние.selectedPinId) || состояние.pins[0] || null;
+      внутриКомандыСайдбара = true;
+      let lightweight = false;
+      try {
+        switch (cmd.action) {
+          case 'togglePicker':
+            переключательПикера(typeof cmd.force === 'boolean' ? cmd.force : undefined);
+            break;
+          case 'toggleOverlay':
+            состояние.overlayVisible = !состояние.overlayVisible;
+            if (!состояние.overlayVisible) {
+              состояние.pickerActive = false;
+              скрытьHover();
+            }
+            сохранитьИОбновитьМост();
+            отрисоватьВсё();
+            break;
+          case 'togglePreview':
+            состояние.previewMode = состояние.previewMode === 'original' ? 'modified' : 'original';
+            for (const p of состояние.pins) применитьСтилиПина(p);
+            сохранитьИОбновитьМост();
+            отрисоватьВсё();
+            break;
+          case 'requestApply':
+            состояние.applyRequested = true;
+            состояние.applyRequestedAt = new Date().toISOString();
+            сохранитьИОбновитьМост();
+            отрисоватьВсё();
+            break;
+          case 'selectPin':
+            if (найтиПин(Number(cmd.id))) {
+              удалитьПустыеЧерновики(Number(cmd.id));
+              состояние.selectedPinId = Number(cmd.id);
+              const node = элементПина(найтиПин(Number(cmd.id)));
+              if (node) node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              сохранитьИОбновитьМост();
+              отрисоватьВсё();
+            }
+            break;
+          case 'setComment':
+            lightweight = true;
+            if (пин) {
+              пин.comment = String(cmd.value || '');
+              if (пин.isDraft && пинИмеетПравки(пин)) {
+                пин.isDraft = false;
+                if (treeCtrl) treeCtrl.refresh();
+              }
+              сохранитьИОбновитьМост();
+            }
+            break;
+          case 'setStyle':
+            lightweight = true;
+            if (пин && cmd.prop) {
+              установитьСвойствоПина(пин, cmd.prop, String(cmd.value ?? ''));
+            }
+            break;
+          case 'resetProp':
+            lightweight = true;
+            if (пин && cmd.prop) {
+              сброситьСвойствоПинаБезПерерисовки(пин, cmd.prop);
+              сохранитьИОбновитьМост();
+              обновитьПозицииМаркеров();
+            }
+            break;
+          case 'resetPin':
+            if (пин) сброситьВсеСтилиПина(пин);
+            break;
+          case 'deletePin':
+            if (пин) удалитьПин(пин.id);
+            break;
+          case 'clearAll':
+            очиститьВсеПины(Boolean(cmd.restoreStyles));
+            break;
+          case 'selectParent':
+            if (пин) {
+              const elNode = элементПина(пин);
+              if (elNode && elNode.parentElement && elNode.parentElement !== document.documentElement) {
+                сменитьЭлементПина(пин, elNode.parentElement);
+              }
+            }
+            break;
+          case 'selectChild':
+            if (пин) {
+              const elNode = элементПина(пин);
+              const child = elNode ? Array.from(elNode.children).find((c) => !нашЭлемент(c)) : null;
+              if (child) сменитьЭлементПина(пин, child);
+            }
+            break;
+          case 'selectSelector':
+            if (пин && cmd.selector) {
+              try {
+                const target = document.querySelector(cmd.selector);
+                if (target) сменитьЭлементПина(пин, target);
+              } catch {}
+            }
+            break;
+          case 'setTheme':
+            if (cmd.theme) применитьТему(cmd.theme, true);
+            break;
+          case 'toggleTree':
+            if (treeCtrl) {
+              состояние.treeOpen = !состояние.treeOpen;
+              treeCtrl.setOpen(состояние.treeOpen);
+              сохранитьНастройки();
+            }
+            break;
+        }
+      } finally {
+        внутриКомандыСайдбара = false;
+      }
+      if (lightweight) {
+        return Promise.resolve({ ok: true, exportJson: bridgeEl ? bridgeEl.textContent : null });
+      }
+      return Promise.resolve(собратьСнимокДляСайдбара());
     }
   });
 
@@ -2981,6 +3913,10 @@
       case 'clearPins':
         очиститьВсеПины(Boolean(cmd.restoreStyles));
         break;
+      case 'ackApply':
+        состояние.applyRequested = false;
+        состояние.applyRequestedAt = null;
+        break;
       case 'refresh':
         break;
       default:
@@ -2992,5 +3928,22 @@
     отрисоватьВсё();
   });
 
-  загрузитьСостояние();
+  if (IS_SIDEBAR) {
+    const port = api.runtime.connect({ name: 'ui-annotator-sidebar' });
+    void port;
+    api.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === 'UI_ANNOTATOR_STATE_CHANGED') {
+        синхронизироватьСайдбар();
+      }
+    });
+    api.tabs.onActivated.addListener(() => синхронизироватьСайдбар());
+    api.tabs.onUpdated.addListener((tabId, changeInfo) => {
+      if (tabId === sidebarTabId && changeInfo.status === 'complete') {
+        синхронизироватьСайдбар();
+      }
+    });
+    синхронизироватьСайдбар();
+  } else {
+    загрузитьСостояние();
+  }
 })();
