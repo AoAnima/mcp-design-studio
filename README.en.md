@@ -1,114 +1,90 @@
-# MCP Design Studio Antigravity (MCP Дизайн студия Антигравити)
+<div align="center">
+  <img src="./icons/icon-256.png" alt="MCP Design Studio" width="112" height="112" />
+  <h1>🎨 MCP Design Studio — Visual UI Studio for Vibe Coding</h1>
+  <p>
+    <strong>A live visual "browser → code" bridge for AI agents on top of the official Firefox MCP.</strong><br/>
+    Click any block in Firefox → leave a comment or tweak styles like Figma → tell your agent <em>"grab my edits"</em> → it applies clean CSS diffs to your codebase and verifies Before/After screenshots.
+  </p>
 
-> **A live visual "browser → code" bridge for AI agents.** Pick blocks directly on any web page in Firefox, tweak styles, gradients, shadows, and layouts in a streamlined DevTools-like overlay, leave comments — and let your AI agent read the clean CSS diff via **Firefox MCP**, capture Before/After screenshots, and apply the changes to your source code.
+  <p>
+    <a href="https://aoanima.github.io/mcp-design-studio/">🌐 Project Website (GitHub Pages)</a> ·
+    <a href="https://aoanima.github.io/mcp-design-studio/demo.html">🧪 Live Demo Sandbox</a> ·
+    <a href="https://github.com/AoAnima/mcp-design-studio/releases/latest">📦 Download .xpi</a>
+  </p>
 
-🌐 **Language / Язык:** [Русский](./README.md) | **English** | [中文](./README.cn.md) | [中文](./README.cn.md)
+  <p>
+    🌐 <a href="./README.md">Русский</a> | <strong>English</strong> | <a href="./README.cn.md">中文</a>
+  </p>
+</div>
 
 ---
 
-## Why Use It
+## 🔥 Two Workflows — Zero Friction
 
-Instead of writing long descriptions like *"make the second card slightly rounder, add a soft glow, and adjust the spacing"*, you simply:
+Stop explaining *"the padding on the third card looks slightly off"* in plain text. Regular annotators only drop text pins. **MCP Design Studio** gives you two modes:
 
-1. Select any element directly in Firefox (click on the page or pick it from the collapsible **DOM Tree** on the left).
-2. Tweak compact sliders, **RGBA colors**, **gradients**, **multi-layer shadows**, **Flexbox / Grid** layouts, and leave a comment.
-3. Ask your agent: *"read my feedback from Firefox and apply it."*
-
-Your agent receives the exact CSS selector, HTML snippet, bounding box, comment, and a **clean diff (`before → after`)** — zero build step, zero copy-paste, zero changes required in the MCP server itself.
+1. **Lazy Mode (text only):** click any block (or pick a container like `<main>` / `<section>` from the clean DOM Tree) and write *"make this tighter and remove the button"*. Your agent receives the exact CSS selector, HTML snippet, bounding box, and comment.
+2. **Art-Director Mode (visual CSS diff):** dial in colors, gradients, multi-layer shadows, or Flexbox/Grid right on the live page — your agent reads a clean `before → after` diff and transfers the exact values into source code.
 
 ---
 
-## Screenshots
+## ⚡ How It Compares
 
-### DOM Tree + Grid Controls (Slate Dark theme)
+| Feature | **MCP Design Studio (AoAnima)** | Plain Pin Annotators | Proxy Annotators | DevTools / Playwright |
+|---|:---:|:---:|:---:|:---:|
+| Pick a block & leave a text comment | ✅ | ✅ | ✅ | ❌ |
+| Live CSS tweaking (shadows, gradients, Grid/Flex) | ✅ | ❌ | ❌ | Manual, no export |
+| Clean `before → after` diff for AI agents | ✅ | ❌ | ❌ | ❌ |
+| Runs on official `@mozilla/firefox-mcp` | ✅ *(zero extra servers)* | Custom server | Custom proxy | Custom server |
+| Clean DOM Tree for occluded containers | ✅ | ❌ | ❌ | Full DevTools only |
+| Agent hides UI, verifies Before/After & clears pins | ✅ | ❌ | ❌ | ❌ |
+
+---
+
+## 📸 Screenshots
+
+### DOM Tree + Grid Controls with `▲ / ▼` Stepper (`Slate Dark`)
 ![DOM Tree and Grid Controls](docs/screenshots/01-overview-grid-dom.png)
 
-### Gradient Builder (`Linear / Radial / Conic + Repeat`) + Grid Item (Synthwave '84 theme)
-![Gradient Builder and Synthwave '84 theme](docs/screenshots/02-gradient-synthwave.png)
+### Full-Height Gradient Builder (`Linear / Radial / Conic + Repeat`) + Grid Item (`Synthwave '84`)
+![Gradient Builder and Synthwave '84](docs/screenshots/02-gradient-synthwave.png)
 
-### Flexbox Container & Flex Item Controls (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) (Pale Mint theme)
-![Flexbox and Flex Item in Pale Mint theme](docs/screenshots/03-flex-item-mint.png)
+### Flexbox & Flex Item Controls (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) (`Pale Mint`)
+![Flexbox and Flex Item in Pale Mint](docs/screenshots/03-flex-item-mint.png)
 
-### Multi-layer `box-shadow` Builder (Light theme)
+### Multi-layer `box-shadow` Builder (`Light`)
 ![Multi-layer Shadow Builder in Light theme](docs/screenshots/04-shadow-light.png)
 
 ---
 
-## Features
+## 🧩 What's Inside
 
-- **Element Picker & Numbered Pins (`#1`, `#2`, ...):** hover highlight with `W×H` dimensions that mirrors the element's `border-radius`.
-- **Collapsible Left DOM Tree (`DOM ▸`):**
-  - clean `tag #id .class` hierarchy **without inline style clutter or technical tags**;
-  - **`flex`**, **`grid`**, and active pin **`#1`** badges;
-  - instant search/filter bar;
-  - one-click selection of occluded containers such as `<main>`, `<section>`, or `<header>`;
-  - `Shift+click` or `⇄` button to replace the element of the currently active pin.
-- **Compact Single-Row Style Panel (isolated in Shadow DOM):**
-  - `border-radius`, `padding`, `margin` (unified or 4 corners/sides via `⊞`), `gap`;
-  - sizing (`width`, `height`, `max-width`), border, element opacity;
-  - typography (`font-size`, `font-weight`, `line-height`, `text-align`) with a smart warning and quick-pick chips whenever nested elements override `font-size`;
-  - automatic discovery of extra CSS rules **actually applied on the page** (`document.styleSheets` + inline).
-- **DevTools-style RGBA / HSV Color Picker:**
-  - 2D SV square, `Hue` and `Alpha` sliders over a checkerboard, `R / G / B / A` inputs.
-  - Background alpha modifies **only the background color**, leaving child elements crisp.
-- **Full-Height Vertical Gradient Builder:**
-  - `Linear`, `Radial`, `Conic` + **`Repeat`** (`repeating-*-gradient`);
-  - interactive bar with draggable stops (click anywhere on the bar to insert an interpolated stop);
-  - draggable angle dial (`deg`) and radial/conic origin selector;
-  - 8 built-in presets.
-- **Multi-layer `box-shadow` Builder:**
-  - unlimited layers, enable/disable toggle, duplicate, delete, `inset`, `X / Y / Blur / Spread`, per-layer RGBA color, and 4 presets (`Soft`, `Deep`, `Neon`, `Inset`).
-- **Context-Aware Flexbox & Grid Sections:**
-  - containers: **`Flexbox`** and **`Grid`** (with `▲ / ▼` column/row count stepper);
-  - child items: **`Flex Item`** (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) and **`Grid Item`** (`grid-column`, `grid-row`, `justify-self`, `align-self`).
-- **4 UI Themes (`⚙` Settings Tab):** `Slate Dark`, `Synthwave '84`, `Light`, `Pale Mint` — persisted globally via `browser.storage.local`.
-- **All 3 Panels Are Draggable:** DOM Tree, Color/Gradient popover, and the main inspector panel.
-- **Scroll Preservation** when changing dropdowns/controls.
-- **Before / After Toggle**, URL-scoped persistence via `browser.storage.local`, and JSON export/copy.
+- **Clean Collapsible DOM Tree (`DOM ▸`):** collapses into the top-left corner, hides `style="..."` clutter and script tags, shows `flex` / `grid` / `#1` badges, instant filter, and one-click selection of occluded containers.
+- **DevTools-Style HSV / RGBA Color Picker:** 2D SV square, `Hue`, checkerboard `Alpha`, `R / G / B / A` inputs — background alpha never fades child text.
+- **Full-Height Vertical Gradient Builder:** `Linear`, `Radial`, `Conic` + `Repeat`, draggable stops, angle dial (`deg`), origin selector, and 8 presets.
+- **Multi-layer `box-shadow` Builder:** unlimited layers, toggle/duplicate/delete, `inset`, `X / Y / Blur / Spread`, per-layer RGBA color, and 4 presets (`Soft`, `Deep`, `Neon`, `Inset`).
+- **Context-Aware Flexbox & Grid:** dedicated controls for both containers (`▲ / ▼` column/row stepper, gaps, alignment) and child items (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`, `grid-column`, `grid-row`).
+- **Smart Typography Hint:** detects nested elements that override `font-size` and offers one-click target switching.
+- **4 UI Themes (`⚙`):** `Slate Dark`, `Synthwave '84`, `Light`, `Pale Mint` (persisted globally).
+- **All 3 Panels Are Draggable** and fully isolated inside **Shadow DOM**.
 
 ---
 
-## Project Structure
+## 🚀 Quick Start (2 Minutes)
 
-```text
-.
-├── manifest.json             # Firefox WebExtension manifest (MV2)
-├── background.js             # Toolbar icon, hotkeys, and pin count badge
-├── content/
-│   ├── styles_helper.js      # Style schemas, selectors, Flexbox/Grid, CSS rule scanner
-│   ├── color_picker.js       # HSV/RGBA Color Picker + Gradient Builder
-│   ├── shadow_editor.js      # Multi-layer box-shadow Builder
-│   ├── dom_tree.js           # Collapsible left DOM Tree panel
-│   └── annotator.js          # Main overlay, picker, themes, and MCP bridge
-├── icons/icon.svg            # Extension icon
-├── demo.html                 # Interactive sandbox (Grid + Flexbox)
-├── mcp_config.example.json   # Sample @mozilla/firefox-mcp config
-└── docs/screenshots/         # UI screenshots
-```
+### 1. Install Official Firefox MCP
 
----
+No custom backend needed — powered by Mozilla's official [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) (`MIT OR Apache-2.0`):
 
-## Installation Guide
-
-### 1. Install the Official Firefox MCP Server
-
-This project pairs with the official open-source Mozilla package [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) (`MIT OR Apache-2.0`).
-
-> **Note:** `@mozilla/firefox-mcp` is not vendored into this repository to avoid duplicating upstream code and dependencies — install it directly via Bun or npm.
-
-With **Bun** (recommended):
 ```bash
 bun install -g @mozilla/firefox-mcp
-```
-
-Or with **npm**:
-```bash
+# or via npm:
 npm install -g @mozilla/firefox-mcp
 ```
 
-### 2. Configure the MCP Server in Your AI Client
+### 2. Add to Your AI Client's MCP Config
 
-Add the entry below to your MCP config (see [mcp_config.example.json](./mcp_config.example.json)):
+Add to `mcp_config.json` (see [mcp_config.example.json](./mcp_config.example.json)):
 
 ```json
 {
@@ -125,91 +101,65 @@ Add the entry below to your MCP config (see [mcp_config.example.json](./mcp_conf
 }
 ```
 
-If Firefox Developer Edition is installed in a custom location, pass `--firefoxPath "/path/to/firefox"`.
+### 3. Install the Extension in Firefox
 
-### 3. Load the Extension into Firefox
+- **Permanent (signed `.xpi`):** download `ui-annotator-firefox.xpi` from [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) and drag it into Firefox (or **Add-ons and themes → ⚙ → Install Add-on From File…**).
+- **Automatic via AI Agent (Firefox MCP):**
+  ```json
+  { "type": "path", "path": "/absolute/path/to/mcp-design-studio" }
+  ```
+- **Temporary from source:** open `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → `manifest.json`.
 
-**Option A — permanent install of signed `.xpi` (recommended):**
-1. Download **`ui-annotator-firefox.xpi`** from [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) (signed by Mozilla AMO, `channel=unlisted`).
-2. Drag it into Firefox or open **Add-ons and themes → ⚙ → Install Add-on From File…**
+### 4. Try the Sandbox
 
-**Option B — automatically via AI Agent (Firefox MCP):**
-Call the `install_extension` tool:
-```json
-{
-  "type": "path",
-  "path": "/absolute/path/to/repo"
-}
-```
-(On Windows: `"e:\\firefox-ui-annotator"`.)
+Open the [Live Demo on GitHub Pages](https://aoanima.github.io/mcp-design-studio/demo.html) or serve locally:
 
-**Option C — temporary load from source in Firefox:**
-1. Navigate to `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on…**.
-3. Select `manifest.json` from the repository root.
-
-### 4. Try the Interactive Demo
-
-Serve the folder over HTTP using your preferred runtime (Firefox restricts content scripts on `file://` URLs by default):
-
-**Bun** (recommended, zero dependencies):
+**Bun** *(recommended, zero dependencies)*:
 ```bash
 bun -e "Bun.serve({ port: 8765, hostname: '127.0.0.1', fetch: req => new Response(Bun.file('.' + (new URL(req.url).pathname === '/' ? '/demo.html' : new URL(req.url).pathname))) }); console.log('http://127.0.0.1:8765/demo.html')"
 ```
-
 **Node.js:**
 ```bash
 npx serve -l 8765 .
 ```
-
 **Python:**
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8765/demo.html` and press **`Alt+Shift+E`** (or click the toolbar icon).
-
 ---
 
-## Hotkeys
+## 🎮 Workflow & Hotkeys
 
 | Shortcut | Action |
 |---|---|
-| `Alt+Shift+E` | Toggle element picker |
-| `Alt+Shift+H` | Hide / show overlay and panels (for clean screenshots) |
+| `Alt + Shift + E` | Toggle element picker |
+| `Alt + Shift + H` | Hide / show all panels and pins |
+| `Shift + click` in DOM Tree | Rebind the active pin to another container |
 | `Esc` | Exit picker / close color popover |
-| `Shift+click` in DOM Tree | Replace the currently active pin's element |
 
 ---
 
-## Agent Communication Protocol (MCP)
+## 🤖 Ready-to-Use AI Agent Rule (Antigravity / Cursor / Claude)
 
-### Reading Feedback
-The extension keeps a live JSON snapshot inside `<script type="application/json" id="__agent_ui_feedback">`:
-```js
-() => JSON.parse(document.getElementById('__agent_ui_feedback').textContent)
+Drop this into your project's `AGENTS.md`, `CLAUDE.md`, or `.cursorrules`:
+
+```markdown
+## UI Feedback via Firefox MCP (MCP Design Studio)
+When the user asks to read/apply UI feedback from Firefox:
+1. Call `evaluate_script` to read:
+   `() => JSON.parse(document.getElementById('__agent_ui_feedback')?.textContent || 'null')`
+2. Inspect each pin's `selector`, `comment`, `styleChanges` (`from -> to`), and `element.htmlSnippet`.
+3. For clean verification screenshots, hide overlays via:
+   `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'setOverlay', visible: false }) }))`
+   and call `screenshot_page` (optionally toggle `{ action: 'previewMode', mode: 'original' | 'modified' }`).
+4. Apply changes to the real source files, verify, and clear accepted pins with:
+   `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'clearPins', restoreStyles: false }) }))`
 ```
-
-### Sending Commands to the Extension
-Use `evaluate_script` with a JSON string in `event.detail` (cleanly bypasses Firefox Xray wrappers):
-```js
-() => {
-  window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', {
-    detail: JSON.stringify({ action: 'setOverlay', visible: false })
-  }));
-}
-```
-
-Supported commands:
-- `{ action: "setOverlay", visible: true | false }` — hide/show markers and panels
-- `{ action: "setPicker", active: true | false }` — toggle element picker
-- `{ action: "previewMode", mode: "original" | "modified" }` — switch **Before / After** view
-- `{ action: "focusPin", id: 1, openPanel: false }` — scroll to pin `#id`
-- `{ action: "clearPins", restoreStyles: false | true }` — clear pins after applying changes
 
 ---
 
-## License
+## ⚠️ License
 
-- **UI Annotator / MCP Design Studio Antigravity** — [PolyForm Noncommercial License 1.0.0](./LICENSE) (**commercial use is prohibited** without explicit written permission from the author).
+- **MCP Design Studio (UI Annotator)** is licensed under the **[PolyForm Noncommercial License 1.0.0](./LICENSE)** — free for personal, educational, research, and open-source use; **commercial use is prohibited** without explicit written permission from the author (`AoAnima`).
 - Upstream MCP server [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — © Mozilla, `MIT OR Apache-2.0`.

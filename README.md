@@ -1,114 +1,90 @@
-# MCP Дизайн студия Антигравити (MCP Design Studio Antigravity)
+<div align="center">
+  <img src="./icons/icon-256.png" alt="MCP Design Studio" width="112" height="112" />
+  <h1>🎨 MCP Design Studio — UI-студия для вайбкодинга</h1>
+  <p>
+    <strong>Живой визуальный мост «браузер → код» для AI-агентов поверх официального Firefox MCP.</strong><br/>
+    Тыкаешь в блок в Firefox → пишешь коммент или крутишь стили как в Figma → говоришь агенту <em>«забери правки»</em> → он сам переносит всё в код и сверяет скрины «ДО / ПОСЛЕ».
+  </p>
 
-> **Живой визуальный мост «браузер → код» для AI-агентов.** Выделяй блоки прямо на странице в Firefox, крути стили, градиенты, тени и сетки как в облегчённом DevTools, оставляй комментарии — а AI-агент сам читает чистый diff через **Firefox MCP**, делает скрины «ДО / ПОСЛЕ» и переносит правки в исходный код.
+  <p>
+    <a href="https://aoanima.github.io/mcp-design-studio/">🌐 Сайт проекта (GitHub Pages)</a> ·
+    <a href="https://aoanima.github.io/mcp-design-studio/demo.html">🧪 Живой тестовый стенд</a> ·
+    <a href="https://github.com/AoAnima/mcp-design-studio/releases/latest">📦 Скачать .xpi</a>
+  </p>
 
-🌐 **Language / Язык:** **Русский** | [English](./README.en.md) | [中文](./README.cn.md) | [中文](./README.cn.md)
+  <p>
+    🌐 <strong>Русский</strong> | <a href="./README.en.md">English</a> | <a href="./README.cn.md">中文</a>
+  </p>
+</div>
 
 ---
 
-## Зачем это нужно
+## 🔥 Почему это пушка для вайбкодинга
 
-Вместо долгих текстовых объяснений вроде *«сделай вторую карточку чуть круглее, добавь мягкую тень и поправь отступ сверху»*, ты:
+Хватит объяснять нейросети на пальцах, *«что там не так с отступом у третьей карточки»*. Обычные UI-аннотаторы умеют только ставить булавки с текстом. **MCP Design Studio** работает в двух режимах — под любое настроение:
 
-1. Выделяешь блок прямо в Firefox (кликом или через **Дерево DOM** слева).
-2. Двигаешь компактные ползунки, настраиваешь **RGBA-цвета**, **градиенты**, **тени**, **Flexbox/Grid** и оставляешь комментарий.
-3. Пишешь агенту в чат: *«забери правки из Firefox и примени»*.
-
-Агент получает точный CSS-селектор, фрагмент разметки, координаты, комментарий и **чистый diff (`before → after`)** — без ручного копирования, без сборки и без модификации самого MCP-сервера.
+1. **Ленивый режим (только текст):** лень крутить ползунки? Просто кликни по блоку (или выбери нужный `<section>` / `<main>` в чистом дереве DOM) и напиши: *«сделай покомпактнее и убери эту кнопку»*. Агент получит точный селектор, разметку, координаты и твой коммент.
+2. **Режим арт-директора (визуальный diff):** хочется попасть в цвет, тень, градиент или сетку с первого раза? Накрути всё прямо на живой странице — агент заберёт чистый CSS-diff (`before → after`) и перенесёт точные значения в исходники.
 
 ---
 
-## Скриншоты
+## ⚡ Сравнение с другими UI-инструментами
 
-### Дерево DOM + сетка Grid (тема Slate Dark)
+| Фича | **MCP Design Studio (AoAnima)** | Обычные пин-аннотаторы | Прокси-аннотаторы | DevTools / Playwright |
+|---|:---:|:---:|:---:|:---:|
+| Ткнуть блок и написать коммент текстом | ✅ | ✅ | ✅ | ❌ |
+| Покрутить CSS на лету (тени, градиенты, Grid/Flex) | ✅ | ❌ | ❌ | Вручную без экспорта |
+| Передать агенту готовый diff `before → after` | ✅ | ❌ | ❌ | ❌ |
+| Работает поверх официального `@mozilla/firefox-mcp` | ✅ *(без лишних серверов)* | Нужен свой сервер | Нужен прокси | Свой сервер |
+| Чистое дерево DOM для перекрытых контейнеров | ✅ | ❌ | ❌ | Через инспектор |
+| Агент сам прячет UI, сверяет «ДО / ПОСЛЕ» и чистит пины | ✅ | ❌ | ❌ | ❌ |
+
+---
+
+## 📸 Скриншоты
+
+### Дерево DOM + сетка Grid со степпером `▲ / ▼` (`Slate Dark`)
 ![Дерево DOM и настройки сетки Grid](docs/screenshots/01-overview-grid-dom.png)
 
-### Конструктор градиентов `Linear / Radial / Conic + Repeat` + элемент в Grid (тема Synthwave '84)
+### Конструктор градиентов `Linear / Radial / Conic + Repeat` + `Элемент в Grid` (`Synthwave '84`)
 ![Конструктор градиентов и тема Synthwave '84](docs/screenshots/02-gradient-synthwave.png)
 
-### Flexbox-контейнер и параметры дочернего элемента (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) (Бледно-мятная тема)
+### Flexbox и параметры дочернего элемента (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) (`Бледно-мятная`)
 ![Flexbox и Flex-item в бледно-мятной теме](docs/screenshots/03-flex-item-mint.png)
 
-### Многослойный конструктор теней `box-shadow` (Светлая тема)
+### Многослойный конструктор теней `box-shadow` (`Светлая`)
 ![Многослойный конструктор теней в светлой теме](docs/screenshots/04-shadow-light.png)
 
 ---
 
-## Возможности
+## 🧩 Что внутри коробки
 
-- **Выбор блоков и номерные маркеры (`#1`, `#2`, ...):** подсветка при наведении с размерами `W×H`, повторяющая `border-radius` элемента.
-- **Сворачиваемая левая панель «Дерево DOM» (`DOM ▸`):**
-  - чистая структура `тег #id .class` **без inline-стилей и служебных тегов**;
-  - бейджи **`flex`**, **`grid`** и номера активных пинов **`#1`**;
-  - поиск/фильтр по селектору;
-  - выбор перекрытых контейнеров вроде `<main>`, `<section>`, `<header>` в один клик;
-  - `Shift+клик` или кнопка `⇄` — замена элемента текущего пина.
-- **Компактная однострочная панель стилей (Shadow DOM — не конфликтует со стилями сайта):**
-  - скругление углов (`border-radius`), `padding`, `margin` (общие или по 4 углам/сторонам `⊞`), `gap`;
-  - размеры (`width`, `height`, `max-width`), рамка, прозрачность всего блока (`opacity`);
-  - типографика (`font-size`, `font-weight`, `line-height`, `text-align`) с честной подсказкой и быстрыми кнопками выбора вложенных тегов, если их `font-size` перебивает родительский;
-  - автоматическое извлечение дополнительных CSS-свойств, **реально заданных на странице** (`document.styleSheets` + inline).
-- **RGBA / HSV Color Picker в стиле DevTools:**
-  - 2D поле насыщенности/яркости, ползунки `Hue` и `Alpha` на шахматном фоне, поля `R / G / B / A`.
-  - Прозрачность `rgba(...)` задаёт альфу **только самому цвету**, не затрагивая дочерние элементы.
-- **Вертикальный конструктор градиентов (на всю высоту основной панели):**
-  - `Linear`, `Radial`, `Conic` + режим **`Repeat`** (`repeating-*-gradient`);
-  - интерактивная полоса с перетаскиваемыми стопами (клик по полосе добавляет новый стоп);
-  - кружок угла (`deg`) и выбор позиции центра;
-  - 8 готовых пресетов.
-- **Многослойный конструктор теней (`box-shadow`):**
-  - неограниченное число слоёв, вкл/выкл, дублирование, удаление, `inset`, `X / Y / Blur / Spread`, RGBA-цвет на каждый слой и 4 пресета (`Мягкая`, `Глубокая`, `Неон`, `Вдавленная`).
-- **Автоматические секции Flexbox и Grid:**
-  - для контейнеров: **`Сетка (Flexbox)`** и **`Сетка (Grid)`** (со степпером `▲ / ▼` для количества колонок и строк);
-  - для дочерних элементов: **`Элемент во Flex`** (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`) и **`Элемент в Grid`** (`grid-column`, `grid-row`, `justify-self`, `align-self`).
-- **4 темы оформления (панель настроек `⚙`):** `Slate Dark`, `Synthwave '84`, `Светлая`, `Бледно-мятная` (сохраняются глобально в `browser.storage.local`).
-- **Все 3 панели перетаскиваемые (draggable):** дерево DOM, конструктор цвета/градиента и основная панель инструментов.
-- **Сохранение скролла** при изменении любых контролов и выпадающих списков.
-- **Переключение «ДО / ПОСЛЕ»**, автосохранение пинов по URL, экспорт/копирование JSON.
+- **Чистое дерево DOM (`DOM ▸`):** сворачивается в левый верхний угол, без спама из `style="..."` и служебных тегов, с бейджами `flex` / `grid` / `#1`, поиском и кликом по перекрытым контейнерам (`<main>`, `<section>`, `<header>`).
+- **HSV / RGBA Color Picker в стиле DevTools:** 2D-квадрат, `Hue`, `Alpha` на шахматном фоне и поля `R / G / B / A` — прозрачность фона не делает прозрачным текст внутри.
+- **Конструктор градиентов на всю высоту панели:** `Linear`, `Radial`, `Conic` + `Repeat`, перетаскиваемые стопы, кружок угла (`deg`), выбор центра и 8 готовых пресетов.
+- **Многослойные тени (`box-shadow`):** сколько угодно слоёв, вкл/выкл, дублирование, `inset`, `X / Y / Blur / Spread`, RGBA-цвет на слой и пресеты (`Мягкая`, `Глубокая`, `Неон`, `Вдавленная`).
+- **Умный Flexbox и Grid:** отдельные контекстные секции и для контейнеров (степпер `▲ / ▼` колонок/строк, `gap`, выравнивание), и для дочерних элементов (`flex-grow`, `flex-shrink`, `flex-basis`, `align-self`, `order`, `grid-column`, `grid-row`).
+- **Умная типографика:** если у вложенных тегов задан свой `font-size`, панель честно предупредит и даст быстрые кнопки выбора нужного текста.
+- **4 темы оформления (`⚙`):** `Slate Dark`, `Synthwave '84`, `Светлая`, `Бледно-мятная` (сохраняются глобально).
+- **Все 3 панели перетаскиваемые (draggable)** и полностью изолированы в **Shadow DOM**.
 
 ---
 
-## Состав проекта
+## 🚀 Быстрый старт за 2 минуты
 
-```text
-.
-├── manifest.json             # Манифест Firefox WebExtension (MV2)
-├── background.js             # Иконка, горячие клавиши и badge
-├── content/
-│   ├── styles_helper.js      # Схемы стилей, селекторы, Flexbox/Grid, парсер CSS-правил
-│   ├── color_picker.js       # HSV/RGBA Color Picker + конструктор градиентов
-│   ├── shadow_editor.js      # Многослойный конструктор box-shadow
-│   ├── dom_tree.js           # Левое сворачиваемое дерево DOM
-│   └── annotator.js          # Основная панель, пикер, темы и мост для MCP
-├── icons/icon.svg            # Иконка расширения
-├── demo.html                 # Интерактивный тестовый стенд (Grid + Flexbox)
-├── mcp_config.example.json   # Пример конфига для @mozilla/firefox-mcp
-└── docs/screenshots/         # Скриншоты интерфейса
-```
+### 1. Поставь официальный Firefox MCP
 
----
+Никаких кастомных бэкендов — используется официальный open-source пакет Mozilla [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) (`MIT OR Apache-2.0`):
 
-## Установка (пошагово)
-
-### 1. Установи официальный Firefox MCP сервер
-
-Мы используем официальный open-source пакет Mozilla [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) (лицензия `MIT OR Apache-2.0`).
-
-> **Важно:** сам пакет `@mozilla/firefox-mcp` не копируется внутрь этого репозитория, чтобы не дублировать сторонний код и зависимости — он ставится напрямую из npm/bun одной командой.
-
-С **Bun** (рекомендуется):
 ```bash
 bun install -g @mozilla/firefox-mcp
-```
-
-Или с **npm**:
-```bash
+# или через npm:
 npm install -g @mozilla/firefox-mcp
 ```
 
-### 2. Подключи MCP-сервер в своём AI-клиенте
+### 2. Добавь сервер в конфиг своего AI-клиента
 
-Добавь в конфигурацию MCP (например, `mcp_config.json`, см. [mcp_config.example.json](./mcp_config.example.json)):
+Добавь блок в `mcp_config.json` (см. [mcp_config.example.json](./mcp_config.example.json)):
 
 ```json
 {
@@ -125,91 +101,73 @@ npm install -g @mozilla/firefox-mcp
 }
 ```
 
-Если установлен Firefox Developer Edition в нестандартном пути, добавь флаг `--firefoxPath "C:\\Program Files\\Firefox Developer Edition\\firefox.exe"` (Windows) или соответствующий путь в macOS/Linux.
+### 3. Поставь расширение в Firefox
 
-### 3. Установи расширение в Firefox
+- **Постоянно (подписанный `.xpi`):** скачай `ui-annotator-firefox.xpi` со страницы [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) и перетащи в окно Firefox (или **Дополнения и темы → ⚙ → Установить дополнение из файла…**).
+- **Автоматически через AI-агента (Firefox MCP):**
+  ```json
+  { "type": "path", "path": "/абсолютный/путь/к/mcp-design-studio" }
+  ```
+- **Временно из исходников:** открой `about:debugging#/runtime/this-firefox` → **Load Temporary Add-on…** → `manifest.json`.
 
-**Способ А — постоянная установка подписанного `.xpi` (рекомендуется):**
-1. Скачай **`ui-annotator-firefox.xpi`** со страницы [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) (подписан Mozilla AMO, `channel=unlisted`).
-2. Перетащи файл в окно Firefox или открой его через **Дополнения и темы → ⚙ → Установить дополнение из файла…**
+### 4. Попробуй прямо сейчас на тестовом стенде
 
-**Способ Б — автоматически через AI-агента (Firefox MCP):**
-Попроси агента вызвать инструмент `install_extension`:
-```json
-{
-  "type": "path",
-  "path": "/абсолютный/путь/к/папке/репозитория"
-}
-```
-(На Windows: `"e:\\firefox-ui-annotator"`.)
+Можешь открыть [живой стенд на GitHub Pages](https://aoanima.github.io/mcp-design-studio/demo.html) или поднять локально (на `file://` Firefox по умолчанию ограничивает content-скрипты):
 
-**Способ В — временно из исходников в обычном Firefox:**
-1. Открой `about:debugging#/runtime/this-firefox`.
-2. Нажми **Load Temporary Add-on…** (Загрузить временное дополнение).
-3. Выбери файл `manifest.json` из корня репозитория.
-
-### 4. Проверь на тестовом стенде
-
-Запусти локальный HTTP-сервер любым удобным способом (на `file://` Firefox по умолчанию ограничивает content-скрипты):
-
-**Bun** (рекомендуется, без установки пакетов):
+**Bun** *(рекомендуется, без установки пакетов)*:
 ```bash
 bun -e "Bun.serve({ port: 8765, hostname: '127.0.0.1', fetch: req => new Response(Bun.file('.' + (new URL(req.url).pathname === '/' ? '/demo.html' : new URL(req.url).pathname))) }); console.log('http://127.0.0.1:8765/demo.html')"
 ```
-
 **Node.js:**
 ```bash
 npx serve -l 8765 .
 ```
-
 **Python:**
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Открой `http://127.0.0.1:8765/demo.html` и нажми **`Alt+Shift+E`** (или кликни по иконке расширения в тулбаре).
-
 ---
 
-## Горячие клавиши
+## 🎮 Как вайбкодить в потоке
+
+1. Открой свой сайт или локальный фронтенд в Firefox и нажми **`Alt + Shift + E`**.
+2. Натыкай пины на нужные блоки (или выбери контейнеры в левом **Дереве DOM**): где-то просто напиши коммент, где-то покрути стиль до идеала.
+3. Напиши в чат агенту:
+   > *«Забери мои правки из Firefox, перенеси в исходный код, проверь результат и очисти пины»*
+4. Агент сам прочитает JSON из `<script id="__agent_ui_feedback">`, спрячет оверлей перед скриншотом, сверит «ДО / ПОСЛЕ» и очистит пины.
+
+### Шпаргалка по клавишам
 
 | Сочетание | Действие |
 |---|---|
-| `Alt+Shift+E` | Включить / выключить режим выделения блока |
-| `Alt+Shift+H` | Скрыть / показать метки и панели (удобно для чистых скринов) |
-| `Esc` | Выйти из режима выбора / закрыть окно цвета |
-| `Shift+клик` в дереве DOM | Заменить элемент текущего активного пина |
+| `Alt + Shift + E` | Включить / выключить режим выбора элементов |
+| `Alt + Shift + H` | Быстро спрятать / показать все панели и маркеры |
+| `Shift + клик` в дереве DOM | Перевесить текущий активный пин на другой контейнер |
+| `Esc` | Выйти из режима выделения / закрыть окно цвета |
 
 ---
 
-## Протокол взаимодействия с AI-агентом (MCP)
+## 🤖 Готовое правило для AI-агента (Antigravity / Cursor / Claude)
 
-### Чтение правок
-Расширение синхронизирует JSON в DOM-элемент `<script type="application/json" id="__agent_ui_feedback">`:
-```js
-() => JSON.parse(document.getElementById('__agent_ui_feedback').textContent)
+Скопируй этот блок в правила проекта (`.agents`, `AGENTS.md`, `CLAUDE.md` или `.cursorrules`), чтобы агент сразу знал протокол:
+
+```markdown
+## UI Feedback via Firefox MCP (MCP Design Studio)
+When the user asks to read/apply UI feedback from Firefox:
+1. Call `evaluate_script` to read:
+   `() => JSON.parse(document.getElementById('__agent_ui_feedback')?.textContent || 'null')`
+2. Inspect each pin's `selector`, `comment`, `styleChanges` (`from -> to`), and `element.htmlSnippet`.
+3. If visual verification is needed, hide overlays via:
+   `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'setOverlay', visible: false }) }))`
+   and take `screenshot_page` (optionally toggle `{ action: 'previewMode', mode: 'original' | 'modified' }`).
+4. Apply changes to the real source files (HTML/CSS/components), reload/verify, and clear accepted pins with:
+   `() => window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', { detail: JSON.stringify({ action: 'clearPins', restoreStyles: false }) }))`
 ```
-
-### Команды агента к расширению
-Через `evaluate_script` (JSON-строка в `detail` безопасно обходит Xray-изоляцию Firefox):
-```js
-() => {
-  window.dispatchEvent(new CustomEvent('agent-ui-feedback:command', {
-    detail: JSON.stringify({ action: 'setOverlay', visible: false })
-  }));
-}
-```
-
-Доступные команды:
-- `{ action: "setOverlay", visible: true | false }` — скрыть/показать метки и панели (для чистых скриншотов)
-- `{ action: "setPicker", active: true | false }` — включить/выключить пикер
-- `{ action: "previewMode", mode: "original" | "modified" }` — переключить вид **ДО / ПОСЛЕ**
-- `{ action: "focusPin", id: 1, openPanel: false }` — прокрутить к блоку `#id`
-- `{ action: "clearPins", restoreStyles: false | true }` — очистить список после переноса правок в код
 
 ---
 
-## Лицензия
+## ⚠️ Лицензия
 
-- Расширение **UI Annotator / MCP Design Studio Antigravity** — [PolyForm Noncommercial License 1.0.0](./LICENSE) (**коммерческое использование запрещено** без письменного разрешения автора).
-- Сторонний MCP-сервер [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — автор Mozilla, лицензия `MIT OR Apache-2.0`.
+- Расширение **MCP Design Studio (UI Annotator)** распространяется под некоммерческой лицензией **[PolyForm Noncommercial License 1.0.0](./LICENSE)** — идеально для пет-проектов, обучения, исследований и open-source, но **коммерческое использование запрещено** без письменного разрешения автора (`AoAnima`).
+- Сторонний MCP-сервер [`@mozilla/firefox-mcp`](https://github.com/mozilla/firefox-mcp) — автор Mozilla, свободные лицензии `MIT OR Apache-2.0`.
