@@ -32,7 +32,7 @@ jobs:
 
       - name: Stage clean extension files
         run: |
-          mkdir -p _stage/content _stage/icons
+          mkdir -p _stage/content _stage/icons web-ext-artifacts
           cp manifest.json background.js sidebar.html sidebar_boot.js LICENSE _stage/
           cp content/*.js _stage/content/
           cp icons/icon-48.png icons/icon-96.png icons/icon-128.png icons/icon-256.png icons/icon.svg _stage/icons/
@@ -40,25 +40,27 @@ jobs:
       - name: Lint extension with web-ext
         run: npx --yes web-ext lint --source-dir=_stage
 
-      - name: Sign & publish to Mozilla AMO
+      - name: Build Firefox XPI & Chrome MV3 ZIP
+        run: |
+          (cd _stage && zip -r ../web-ext-artifacts/mcp-design-studio-firefox-unsigned.xpi .)
+          node scripts/build-chrome.mjs
+          (cd dist-chrome && zip -r ../web-ext-artifacts/mcp-design-studio-chrome.zip .)
+
+      - name: Sign & submit to Mozilla AMO
+        id: amo_sign
+        continue-on-error: true
         env:
           WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
           WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           AMO_CHANNEL: ${{ inputs.channel || 'listed' }}
         run: |
-          mkdir -p web-ext-artifacts
           npx --yes web-ext sign \
             --source-dir=_stage \
             --artifacts-dir=web-ext-artifacts \
             --channel="$AMO_CHANNEL" \
+            --approval-timeout=60000 \
             --api-key="$WEB_EXT_API_KEY" \
             --api-secret="$WEB_EXT_API_SECRET"
-
-      - name: Build Chrome MV3 ZIP
-        run: |
-          node scripts/build-chrome.mjs
-          mkdir -p web-ext-artifacts
-          (cd dist-chrome && zip -r ../web-ext-artifacts/mcp-design-studio-chrome.zip .)
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
@@ -68,23 +70,23 @@ jobs:
             web-ext-artifacts/*.xpi
             web-ext-artifacts/mcp-design-studio-chrome.zip
 
-      - name: Attach Firefox XPI & Chrome ZIP to GitHub Release (on tag push)
+      - name: Create GitHub Release with Firefox XPI & Chrome ZIP (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          XPI_FILE=$(ls web-ext-artifacts/*.xpi | head -n 1)
-          cp "$XPI_FILE" web-ext-artifacts/ui-annotator-firefox.xpi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" \
-              web-ext-artifacts/ui-annotator-firefox.xpi \
-              web-ext-artifacts/mcp-design-studio-chrome.zip \
-              --clobber
+          SIGNED_XPI=$(ls web-ext-artifacts/*.xpi 2>/dev/null | grep -v unsigned | head -n 1 || true)
+          if [ -n "$SIGNED_XPI" ]; then
+            cp "$SIGNED_XPI" web-ext-artifacts/ui-annotator-firefox.xpi
+            ASSETS="web-ext-artifacts/ui-annotator-firefox.xpi web-ext-artifacts/mcp-design-studio-chrome.zip"
           else
-            gh release create "$TAG" \
-              web-ext-artifacts/ui-annotator-firefox.xpi \
-              web-ext-artifacts/mcp-design-studio-chrome.zip \
-              --title "$TAG — MCP Дизайн студия АО" \
+            ASSETS="web-ext-artifacts/mcp-design-studio-firefox-unsigned.xpi web-ext-artifacts/mcp-design-studio-chrome.zip"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --clobber
+          else
+            gh release create "$TAG" $ASSETS \
+              --title "$TAG — MCP Дизайн студия АО (Firefox + Chrome)" \
               --generate-notes
           fi
