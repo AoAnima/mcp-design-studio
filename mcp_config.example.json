@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "firefox": {
+      "command": "firefox-mcp",
+      "args": [
+        "--toolPreset",
+        "developer",
+        "--acceptInsecureCerts",
+        "--viewport",
+        "1440x900"
+      ]
+    }
+  }
+}

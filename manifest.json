@@ -1,0 +1,59 @@
+{
+  "manifest_version": 2,
+  "name": "UI Annotator for Agent",
+  "version": "0.1.0",
+  "description": "Выделение блоков на странице, быстрые правки стилей и комментарии для AI-агента через Firefox MCP.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "ui-annotator@local.agent",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_icon": "icons/icon.svg",
+    "default_title": "UI Annotator — вкл/выкл выбор блока (Alt+Shift+E)"
+  },
+  "commands": {
+    "toggle-picker": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "Включить или выключить режим выделения блоков"
+    },
+    "toggle-overlay": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "Скрыть или показать метки и панель"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/styles_helper.js",
+        "content/color_picker.js",
+        "content/shadow_editor.js",
+        "content/dom_tree.js",
+        "content/annotator.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}
