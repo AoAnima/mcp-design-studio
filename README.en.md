@@ -129,7 +129,11 @@ If Firefox Developer Edition is installed in a custom location, pass `--firefoxP
 
 ### 3. Load the Extension into Firefox
 
-**Option A — automatically via AI Agent (Firefox MCP):**
+**Option A — permanent install of signed `.xpi` (recommended):**
+1. Download **`ui-annotator-firefox.xpi`** from [Releases](https://github.com/AoAnima/MCP-Design-Studio-Antigravity/releases/latest) (signed by Mozilla AMO, `channel=unlisted`).
+2. Drag it into Firefox or open **Add-ons and themes → ⚙ → Install Add-on From File…**
+
+**Option B — automatically via AI Agent (Firefox MCP):**
 Call the `install_extension` tool:
 ```json
 {
@@ -139,17 +143,30 @@ Call the `install_extension` tool:
 ```
 (On Windows: `"e:\\firefox-ui-annotator"`.)
 
-**Option B — manually in Firefox:**
+**Option C — temporary load from source in Firefox:**
 1. Navigate to `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on…**.
 3. Select `manifest.json` from the repository root.
 
 ### 4. Try the Interactive Demo
 
-Serve the folder over HTTP (Firefox restricts content scripts on `file://` URLs by default):
+Serve the folder over HTTP using your preferred runtime (Firefox restricts content scripts on `file://` URLs by default):
+
+**Bun** (recommended, zero dependencies):
+```bash
+bun -e "Bun.serve({ port: 8765, hostname: '127.0.0.1', fetch: req => new Response(Bun.file('.' + (new URL(req.url).pathname === '/' ? '/demo.html' : new URL(req.url).pathname))) }); console.log('http://127.0.0.1:8765/demo.html')"
+```
+
+**Node.js:**
+```bash
+npx serve -l 8765 .
+```
+
+**Python:**
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
 ```
+
 Open `http://127.0.0.1:8765/demo.html` and press **`Alt+Shift+E`** (or click the toolbar icon).
 
 ---

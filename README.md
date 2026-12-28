@@ -129,7 +129,11 @@ npm install -g @mozilla/firefox-mcp
 
 ### 3. Установи расширение в Firefox
 
-**Способ А — автоматически через AI-агента (Firefox MCP):**
+**Способ А — постоянная установка подписанного `.xpi` (рекомендуется):**
+1. Скачай **`ui-annotator-firefox.xpi`** со страницы [Releases](https://github.com/AoAnima/MCP-Design-Studio-Antigravity/releases/latest) (подписан Mozilla AMO, `channel=unlisted`).
+2. Перетащи файл в окно Firefox или открой его через **Дополнения и темы → ⚙ → Установить дополнение из файла…**
+
+**Способ Б — автоматически через AI-агента (Firefox MCP):**
 Попроси агента вызвать инструмент `install_extension`:
 ```json
 {
@@ -139,17 +143,30 @@ npm install -g @mozilla/firefox-mcp
 ```
 (На Windows: `"e:\\firefox-ui-annotator"`.)
 
-**Способ Б — вручную в обычном Firefox:**
+**Способ В — временно из исходников в обычном Firefox:**
 1. Открой `about:debugging#/runtime/this-firefox`.
 2. Нажми **Load Temporary Add-on…** (Загрузить временное дополнение).
 3. Выбери файл `manifest.json` из корня репозитория.
 
 ### 4. Проверь на тестовом стенде
 
-Запусти локальный HTTP-сервер (на `file://` Firefox по умолчанию ограничивает content-скрипты):
+Запусти локальный HTTP-сервер любым удобным способом (на `file://` Firefox по умолчанию ограничивает content-скрипты):
+
+**Bun** (рекомендуется, без установки пакетов):
+```bash
+bun -e "Bun.serve({ port: 8765, hostname: '127.0.0.1', fetch: req => new Response(Bun.file('.' + (new URL(req.url).pathname === '/' ? '/demo.html' : new URL(req.url).pathname))) }); console.log('http://127.0.0.1:8765/demo.html')"
+```
+
+**Node.js:**
+```bash
+npx serve -l 8765 .
+```
+
+**Python:**
 ```bash
 python -m http.server 8765 --bind 127.0.0.1
 ```
+
 Открой `http://127.0.0.1:8765/demo.html` и нажми **`Alt+Shift+E`** (или кликни по иконке расширения в тулбаре).
 
 ---
