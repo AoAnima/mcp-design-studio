@@ -41,6 +41,17 @@ Stop explaining *"the padding on the third card looks slightly off"* in plain te
 
 ---
 
+## 🧠 Why an External Browser via MCP Beats the Built-in Browser in Google Antigravity
+
+Google Antigravity includes a built-in browser agent, but for iterative UI/CSS design work, pairing an **external Firefox (or Chrome) via MCP + MCP Design Studio** has concrete technical advantages:
+
+1. **Direct tool calls instead of a separate browser subagent (faster & far fewer tokens).** Antigravity's built-in browser delegates each task to a separate subagent that runs its own loop of screenshots, clicks, and text summaries. Official `@mozilla/firefox-mcp` gives the main agent direct synchronous access — a single `evaluate_script` call reads the entire structured JSON payload in milliseconds with zero subagent overhead.
+2. **Exact CSS diffs (`before → after`) instead of guessing from screenshots.** Rather than asking the AI to eyeball padding, gradients, or multi-layer shadows from an image, the agent receives the exact CSS selector, DOM snippet, bounding box, and clean `before → after` diff directly from the live page.
+3. **Native Sidebar (`Alt + Shift + S`) & one-click "✓ Apply" signal.** The studio runs inside Firefox's native Sidebar (and Chrome's Side Panel) without covering your layout. Clicking **"✓ Apply"** emits `[data-agent-apply-signal="true"]`, which the agent catches immediately via `wait_for` — no need to type prompts in chat on every tweak.
+4. **Persistent profile for real side-by-side collaboration.** Using `--profilePath` preserves the extension, themes, panel sizes, and local dev sessions across restarts. You design smoothly in a full browser window like Figma while the agent transfers your exact values straight into source code.
+
+---
+
 ## 📸 Screenshots
 
 ### DOM Tree + Grid Controls with `▲ / ▼` Stepper (`Slate Dark`)

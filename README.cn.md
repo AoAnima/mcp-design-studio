@@ -18,6 +18,17 @@
 
 ---
 
+## 为什么在 Google Antigravity 中使用外部浏览器 + MCP 比内置浏览器更高效
+
+Google Antigravity 自带内置浏览器代理，但在高频 UI/CSS 调试场景下，**外部 Firefox（或 Chrome）+ MCP + MCP Design Studio** 具有明显的工程优势：
+
+1. **直接同步调用，无需经过独立子代理（更快且大幅节省 Token）。** Antigravity 内置浏览器需要把任务委派给独立的浏览器子代理，每次交互都要经历截图、点击和文本转述循环。而官方 `@mozilla/firefox-mcp` 让主代理直接同步访问页面：一次 `evaluate_script` 即可在毫秒内读取完整的结构化 JSON，零子代理开销。
+2. **精确的 CSS Diff（`before → after`），而不是靠截图猜样式。** 代理无需从截图“目测”圆角、渐变或阴影参数，而是直接拿到准确的 CSS 选择器、DOM 片段、元素坐标和干净的 `before → after` 差异并写入源码。
+3. **原生侧边栏（`Alt + Shift + S`）与一键「✓ 应用」信号。** 面板直接嵌入 Firefox 原生 Sidebar（或 Chrome Side Panel），不遮挡页面内容；点击 **「✓ 应用」** 后会触发 `[data-agent-apply-signal="true"]` 信号，代理通过 `wait_for` 立即捕获并应用改动，无需每次切回聊天框输入指令。
+4. **持久化配置文件，真正的人机同窗协作。** 配合 `--profilePath` 可在重启后保留扩展、主题、面板尺寸和本地登录态——你可以在完整浏览器窗口中像用 Figma 一样调样式，代理实时把改动同步到代码库。
+
+---
+
 ## 截图
 
 ### DOM 树 + Grid 网格设置（Slate Dark 主题）
