@@ -1,10 +1,12 @@
 /**
- * Фоновый скрипт UI Annotator.
+ * Фоновый скрипт MCP Дизайн студия АО (совместим с Firefox MV2 и Chrome MV3 Service Worker).
  * Переключает режим выделения по клику на иконку и горячим клавишам,
- * а также отображает количество активных пинов на бейдже.
+ * синхронизирует боковую панель (Firefox Sidebar / Chrome Side Panel)
+ * и отображает количество активных пинов на бейдже.
  */
 
 const api = typeof browser !== 'undefined' ? browser : chrome;
+const actionApi = api.action || api.browserAction;
 
 async function отправитьКомандуАктивнойВкладке(типКоманды) {
   const [вкладка] = await api.tabs.query({ active: true, currentWindow: true });
@@ -12,22 +14,35 @@ async function отправитьКомандуАктивнойВкладке(т
   try {
     await api.tabs.sendMessage(вкладка.id, { type: типКоманды });
   } catch (ошибка) {
-    // На системных страницах (about:*, addons.mozilla.org) content-скрипт не работает
+    // На системных страницах (about:*, chrome://*, addons.mozilla.org) content-скрипт не работает
     console.debug('[UI Annotator] Не удалось отправить команду во вкладку:', ошибка?.message || ошибка);
   }
 }
 
-api.browserAction.onClicked.addListener(() => {
-  отправитьКомандуАктивнойВкладке('UI_ANNOTATOR_TOGGLE_PICKER');
-});
-
-api.commands.onCommand.addListener((команда) => {
-  if (команда === 'toggle-picker') {
+if (actionApi && actionApi.onClicked) {
+  actionApi.onClicked.addListener(() => {
     отправитьКомандуАктивнойВкладке('UI_ANNOTATOR_TOGGLE_PICKER');
-  } else if (команда === 'toggle-overlay') {
-    отправитьКомандуАктивнойВкладке('UI_ANNOTATOR_TOGGLE_OVERLAY');
-  }
-});
+  });
+}
+
+if (api.commands && api.commands.onCommand) {
+  api.commands.onCommand.addListener(async (команда) => {
+    if (команда === 'toggle-picker') {
+      отправитьКомандуАктивнойВкладке('UI_ANNOTATOR_TOGGLE_PICKER');
+    } else if (команда === 'toggle-overlay') {
+      отправитьКомандуАктивнойВкладке('UI_ANNOTATOR_TOGGLE_OVERLAY');
+    } else if (команда === 'open-sidebar' && api.sidePanel && api.sidePanel.open) {
+      try {
+        const [вкладка] = await api.tabs.query({ active: true, currentWindow: true });
+        if (вкладка && вкладка.windowId !== undefined) {
+          await api.sidePanel.open({ windowId: вкладка.windowId });
+        }
+      } catch (ошибка) {
+        console.debug('[UI Annotator] Не удалось открыть Chrome Side Panel:', ошибка?.message || ошибка);
+      }
+    }
+  });
+}
 
 async function уведомитьСайдбарВкладке(tabId, open) {
   if (!tabId) return;
@@ -66,18 +81,18 @@ api.tabs.onActivated.addListener(({ tabId }) => {
 api.runtime.onMessage.addListener((сообщение, отправитель) => {
   if (!сообщение || сообщение.type !== 'UI_ANNOTATOR_BADGE') return;
   const tabId = отправитель && отправитель.tab ? отправитель.tab.id : undefined;
-  if (tabId === undefined) return;
+  if (tabId === undefined || !actionApi) return;
 
   const количество = Number(сообщение.count) || 0;
   const активен = Boolean(сообщение.active);
 
   if (активен) {
-    api.browserAction.setBadgeText({ tabId, text: количество > 0 ? String(количество) : 'ON' });
-    api.browserAction.setBadgeBackgroundColor({ tabId, color: '#0284C7' });
+    actionApi.setBadgeText({ tabId, text: количество > 0 ? String(количество) : 'ON' });
+    actionApi.setBadgeBackgroundColor({ tabId, color: '#0284C7' });
   } else if (количество > 0) {
-    api.browserAction.setBadgeText({ tabId, text: String(количество) });
-    api.browserAction.setBadgeBackgroundColor({ tabId, color: '#F97316' });
+    actionApi.setBadgeText({ tabId, text: String(количество) });
+    actionApi.setBadgeBackgroundColor({ tabId, color: '#F97316' });
   } else {
-    api.browserAction.setBadgeText({ tabId, text: '' });
+    actionApi.setBadgeText({ tabId, text: '' });
   }
 });

@@ -3721,7 +3721,7 @@
   }
 
   /** Команды от background.js и sidebar.js (клик по иконке, горячие клавиши, сайдбар). */
-  api.runtime.onMessage.addListener((сообщение) => {
+  api.runtime.onMessage.addListener((сообщение, _отправитель, sendResponse) => {
     if (!сообщение || !сообщение.type) return;
     if (сообщение.type === 'UI_ANNOTATOR_TOGGLE_PICKER') {
       переключательПикера();
@@ -3739,12 +3739,14 @@
       состояние.sidebarOpen = Boolean(сообщение.open);
       отрисоватьДок();
       отрисоватьПанель();
-      return Promise.resolve({ ok: true });
+      if (sendResponse) sendResponse({ ok: true });
+      return true;
     } else if (сообщение.type === 'UI_ANNOTATOR_GET_STATE') {
       состояние.sidebarOpen = true;
       отрисоватьДок();
       отрисоватьПанель();
-      return Promise.resolve(собратьСнимокДляСайдбара());
+      if (sendResponse) sendResponse(собратьСнимокДляСайдбара());
+      return true;
     } else if (сообщение.type === 'UI_ANNOTATOR_SIDEBAR_CMD') {
       const cmd = сообщение.cmd || {};
       const пин = найтиПин(cmd.pinId != null ? Number(cmd.pinId) : состояние.selectedPinId) || состояние.pins[0] || null;
@@ -3857,10 +3859,11 @@
       } finally {
         внутриКомандыСайдбара = false;
       }
-      if (lightweight) {
-        return Promise.resolve({ ok: true, exportJson: bridgeEl ? bridgeEl.textContent : null });
-      }
-      return Promise.resolve(собратьСнимокДляСайдбара());
+      const resPayload = lightweight
+        ? { ok: true, exportJson: bridgeEl ? bridgeEl.textContent : null }
+        : собратьСнимокДляСайдбара();
+      if (sendResponse) sendResponse(resPayload);
+      return true;
     }
   });
 

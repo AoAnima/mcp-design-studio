@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "MCP Дизайн студия АО",
+  "version": "0.2.1",
+  "description": "Выделение блоков на странице, быстрые правки стилей (RGBA, градиенты, тени, Flexbox/Grid, DOM-дерево) и комментарии для AI-агента через MCP.",
+  "homepage_url": "https://github.com/AoAnima/mcp-design-studio",
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "sidePanel"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    },
+    "default_title": "MCP Дизайн студия АО — вкл/выкл выбор блока (Alt+Shift+E)"
+  },
+  "side_panel": {
+    "default_path": "sidebar.html"
+  },
+  "commands": {
+    "toggle-picker": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      },
+      "description": "Включить или выключить режим выделения блоков"
+    },
+    "toggle-overlay": {
+      "suggested_key": {
+        "default": "Alt+Shift+H"
+      },
+      "description": "Скрыть или показать метки и панель"
+    },
+    "open-sidebar": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Открыть панель в боковой панели Chrome (Side Panel)"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/styles_helper.js",
+        "content/color_picker.js",
+        "content/shadow_editor.js",
+        "content/dom_tree.js",
+        "content/annotator.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

@@ -8,4 +8,5 @@ node_modules/
 token
 .env
 _dist_ext/
+dist-chrome/
 
