@@ -3,7 +3,7 @@
   "name": "MCP Design Studio — UI Annotator",
   "version": "0.2.0",
   "description": "Выделение блоков на странице, быстрые правки стилей (RGBA, градиенты, тени, Flexbox/Grid, DOM-дерево) и комментарии для AI-агента через Firefox MCP.",
-  "homepage_url": "https://github.com/AoAnima/MCP-Design-Studio-Antigravity",
+  "homepage_url": "https://github.com/AoAnima/mcp-design-studio",
   "browser_specific_settings": {
     "gecko": {
       "id": "mcp-design-studio@aoanima.dev",

@@ -130,7 +130,7 @@ If Firefox Developer Edition is installed in a custom location, pass `--firefoxP
 ### 3. Load the Extension into Firefox
 
 **Option A — permanent install of signed `.xpi` (recommended):**
-1. Download **`ui-annotator-firefox.xpi`** from [Releases](https://github.com/AoAnima/MCP-Design-Studio-Antigravity/releases/latest) (signed by Mozilla AMO, `channel=unlisted`).
+1. Download **`ui-annotator-firefox.xpi`** from [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) (signed by Mozilla AMO, `channel=unlisted`).
 2. Drag it into Firefox or open **Add-ons and themes → ⚙ → Install Add-on From File…**
 
 **Option B — automatically via AI Agent (Firefox MCP):**

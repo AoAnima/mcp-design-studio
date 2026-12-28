@@ -130,7 +130,7 @@ npm install -g @mozilla/firefox-mcp
 ### 3. Установи расширение в Firefox
 
 **Способ А — постоянная установка подписанного `.xpi` (рекомендуется):**
-1. Скачай **`ui-annotator-firefox.xpi`** со страницы [Releases](https://github.com/AoAnima/MCP-Design-Studio-Antigravity/releases/latest) (подписан Mozilla AMO, `channel=unlisted`).
+1. Скачай **`ui-annotator-firefox.xpi`** со страницы [Releases](https://github.com/AoAnima/mcp-design-studio/releases/latest) (подписан Mozilla AMO, `channel=unlisted`).
 2. Перетащи файл в окно Firefox или открой его через **Дополнения и темы → ⚙ → Установить дополнение из файла…**
 
 **Способ Б — автоматически через AI-агента (Firefox MCP):**
